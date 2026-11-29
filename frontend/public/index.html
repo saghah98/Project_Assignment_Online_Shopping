@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F8FAFC">
+  <title>ShopDist — Boutique en ligne</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="ShopDist, accueil" data-view="catalog">
+      <span class="brand-mark" aria-hidden="true">S</span>
+      <span class="brand-name">ShopDist<small>Commerce fiable, en toute simplicité</small></span>
+    </a>
+    <nav id="main-nav" class="main-nav hidden" aria-label="Navigation principale">
+      <button class="nav-link active" data-view="catalog" type="button">Catalogue</button>
+      <button class="nav-link" data-view="cart" type="button">Panier <span id="cart-count" class="count">0</span></button>
+      <button class="nav-link" data-view="orders" type="button">Mes commandes &amp; stock</button>
+    </nav>
+    <div class="topbar-actions">
+      <span id="served-badge" class="system-pill" data-health="unknown">
+        <span class="status-dot" aria-hidden="true"></span><span id="served-label">Instance : en attente</span>
+      </span>
+      <span id="user-badge" class="user-badge hidden"></span>
+      <button id="logout-button" class="btn btn-secondary logout-button hidden" type="button">Déconnexion</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="alert" class="alert hidden" role="alert" aria-live="assertive">
+      <span class="alert-icon" aria-hidden="true">!</span>
+      <span id="alert-message"></span>
+      <button id="retry-button" class="btn btn-secondary retry-button hidden" type="button">Réessayer</button>
+      <button id="dismiss-alert" class="alert-dismiss" type="button" aria-label="Fermer l’alerte">×</button>
+    </div>
+
+    <section id="auth-section" class="auth-layout">
+      <div class="auth-card card">
+        <div class="auth-intro">
+          <span class="eyebrow">Une expérience d’achat sereine</span>
+          <h1 id="auth-title">Ravi de vous revoir.</h1>
+          <p id="auth-description">Connectez-vous pour retrouver votre panier et vos commandes.</p>
+        </div>
+        <div class="tabs auth-tabs" role="tablist" aria-label="Accès à votre compte">
+          <button class="tab active" id="login-tab" type="button" role="tab" aria-selected="true">Connexion</button>
+          <button class="tab" id="register-tab" type="button" role="tab" aria-selected="false">Créer un compte</button>
+        </div>
+        <form id="login-form" class="form">
+          <label for="login-email">Adresse e-mail</label>
+          <input id="login-email" type="email" name="email" autocomplete="email" placeholder="vous@exemple.fr" required>
+          <label for="login-password">Mot de passe</label>
+          <input id="login-password" type="password" name="password" autocomplete="current-password" placeholder="Votre mot de passe" required>
+          <p id="login-error" class="form-error hidden" role="alert"></p>
+          <button class="btn btn-primary" type="submit">Se connecter</button>
+        </form>
+        <form id="register-form" class="form hidden">
+          <label for="register-name">Nom</label>
+          <input id="register-name" type="text" name="name" autocomplete="name" placeholder="Votre nom">
+          <label for="register-email">Adresse e-mail</label>
+          <input id="register-email" type="email" name="email" autocomplete="email" placeholder="vous@exemple.fr" required>
+          <label for="register-password">Mot de passe <span class="label-hint">8 caractères minimum</span></label>
+          <input id="register-password" type="password" name="password" minlength="8" autocomplete="new-password" placeholder="Choisissez un mot de passe" required>
+          <p id="register-error" class="form-error hidden" role="alert"></p>
+          <button class="btn btn-primary" type="submit">Créer mon compte</button>
+        </form>
+        <p class="auth-footnote">Votre session est sécurisée et votre panier reste disponible sur tous nos serveurs.</p>
+      </div>
+    </section>
+
+    <section id="app-section" class="hidden">
+      <section id="catalog-view" class="view">
+        <div class="section-heading">
+          <div><p class="eyebrow">La sélection ShopDist</p><h1>Catalogue</h1><p class="section-description">Des essentiels bien choisis, avec un stock actualisé en direct.</p></div>
+          <button id="refresh-products" class="btn btn-secondary" type="button"><span aria-hidden="true">↻</span> Actualiser le stock</button>
+        </div>
+        <div class="catalog-tools">
+          <label class="search-box">
+            <span aria-hidden="true">⌕</span>
+            <input id="product-search" type="search" placeholder="Rechercher un produit…" aria-label="Rechercher un produit">
+            <kbd>/</kbd>
+          </label>
+          <span id="product-count" class="result-count"></span>
+        </div>
+        <div id="products-grid" class="product-grid"></div>
+      </section>
+
+      <section id="cart-view" class="view hidden">
+        <div class="section-heading">
+          <div><p class="eyebrow">Votre sélection</p><h1>Panier</h1><p class="section-description">Vérifiez votre sélection avant de confirmer.</p></div>
+          <button id="clear-cart" class="btn btn-danger btn-outline hidden" type="button">Vider le panier</button>
+        </div>
+        <div class="cart-layout">
+          <div id="cart-items" class="cart-items"></div>
+          <aside class="summary-card card">
+            <h2>Récapitulatif</h2>
+            <div class="summary-line"><span>Articles</span><strong id="summary-count">0</strong></div>
+            <div class="summary-line summary-total"><span>Total estimé</span><strong id="cart-total" class="total">0,00 €</strong></div>
+            <p class="trust-note"><span class="trust-icon" aria-hidden="true">✓</span> Total final et stock validés de manière atomique par le serveur.</p>
+            <p id="idempotency-note" class="idempotency-note"><span aria-hidden="true">◈</span> Protection anti-doublon prête</p>
+            <button id="checkout-button" class="btn btn-primary btn-full" type="button">Confirmer la commande</button>
+            <p id="checkout-status" class="checkout-status" aria-live="polite"></p>
+          </aside>
+        </div>
+      </section>
+
+      <section id="orders-view" class="view hidden">
+        <div class="section-heading">
+          <div><p class="eyebrow">Transparence &amp; fiabilité</p><h1>Mes commandes &amp; stock</h1><p class="section-description">Suivez vos achats et vérifiez les stocks actuels, même après une bascule serveur.</p></div>
+          <button id="refresh-orders" class="btn btn-secondary" type="button"><span aria-hidden="true">↻</span> Actualiser</button>
+        </div>
+        <div class="orders-layout">
+          <section class="orders-block">
+            <div class="block-heading"><div><h2>Historique de mes commandes</h2><p>Vos dernières commandes confirmées</p></div></div>
+            <div id="orders-list" class="orders-list"></div>
+          </section>
+          <section class="stock-block">
+            <div class="block-heading"><div><h2>Audit du stock</h2><p>Disponibilité actuelle des produits</p></div><span class="live-badge"><span class="status-dot"></span> En direct</span></div>
+            <div class="table-wrapper">
+              <table>
+                <thead><tr><th>Produit</th><th>Stock restant</th></tr></thead>
+                <tbody id="stock-table"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="confirmation-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirmation-title">
+    <section class="confirmation-card card">
+      <span class="confirmation-icon" aria-hidden="true">✓</span>
+      <p class="eyebrow">Paiement confirmé</p>
+      <h2 id="confirmation-title">Votre commande est validée</h2>
+      <p id="confirmation-copy" class="confirmation-copy"></p>
+      <div class="confirmation-actions">
+        <button id="confirmation-orders" class="btn btn-primary" type="button">Voir mes commandes</button>
+        <button id="confirmation-catalog" class="btn btn-secondary" type="button">Retour au catalogue</button>
+      </div>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
