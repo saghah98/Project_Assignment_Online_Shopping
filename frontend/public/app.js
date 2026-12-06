@@ -199,8 +199,10 @@ async function loadProducts() {
 function renderProducts() {
   const grid = document.querySelector('#products-grid');
   const search = document.querySelector('#product-search').value.trim().toLocaleLowerCase('fr');
+  const category = document.querySelector('#category-filter').value;
   const products = state.products.filter((product) =>
     product.name.toLocaleLowerCase('fr').includes(search)
+      && (category === 'all' || product.category === category)
   );
   document.querySelector('#product-count').textContent =
     `${products.length} produit${products.length === 1 ? '' : 's'}`;
@@ -217,13 +219,18 @@ function renderProducts() {
     const stockLabel = product.stock === 0 ? 'Rupture de stock'
       : product.stock <= 3 ? `Stock faible (${product.stock})`
         : `En stock (${product.stock})`;
+    const image = product.imageUrl
+      ? `<img class="product-photo" src="${escapeHtml(product.imageUrl)}" alt="${escapeHtml(product.name)}" loading="lazy">`
+      : '';
     return `
     <article class="product-card card ${product.stock === 0 ? 'is-unavailable' : ''}">
       <div class="product-visual">
-        <span class="product-visual-icon" aria-hidden="true">${productIcon(product.name)}</span>
+        <span class="product-visual-icon ${product.imageUrl ? 'hidden' : ''}" aria-hidden="true">${productIcon(product.name)}</span>
+        ${image}
         <span class="badge ${stockClass} product-stock">${stockLabel}</span>
       </div>
       <div class="product-content">
+        <span class="product-category">${escapeHtml(product.category)}</span>
         <h3>${escapeHtml(product.name)}</h3>
         <p>${escapeHtml(product.description || 'Un essentiel sélectionné avec soin.')}</p>
         <div class="product-meta"><span class="price">${euro(product.price)}</span></div>
@@ -241,6 +248,12 @@ function renderProducts() {
       </div>
     </article>
   `}).join('');
+  grid.querySelectorAll('.product-photo').forEach((image) => {
+    image.addEventListener('error', () => {
+      image.classList.add('hidden');
+      image.parentElement.querySelector('.product-visual-icon').classList.remove('hidden');
+    }, { once: true });
+  });
   grid.querySelectorAll('.add-cart').forEach((button) => {
     button.addEventListener('click', () => addToCart(Number(button.dataset.productId), button));
   });
@@ -517,6 +530,7 @@ document.querySelector('#register-form').addEventListener('submit', register);
 document.querySelector('#logout-button').addEventListener('click', () => logout(false));
 document.querySelector('#refresh-products').addEventListener('click', loadProducts);
 document.querySelector('#product-search').addEventListener('input', renderProducts);
+document.querySelector('#category-filter').addEventListener('change', renderProducts);
 document.querySelector('#clear-cart').addEventListener('click', clearCart);
 document.querySelector('#checkout-button').addEventListener('click', checkout);
 document.querySelector('#refresh-orders').addEventListener('click', refreshOrders);

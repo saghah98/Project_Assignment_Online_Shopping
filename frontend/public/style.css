@@ -269,6 +269,9 @@ h2 { margin-bottom: var(--space-2); font-size: 1.25rem; line-height: 1.3; }
 .search-box { display: flex; width: min(100%, 380px); min-height: 42px; align-items: center; gap: 10px; padding: 0 12px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-surface); color: var(--text-muted); }
 .search-box input { width: 100%; border: 0; outline: 0; background: transparent; color: var(--text-primary); }
 .search-box kbd { padding: 1px 6px; border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-muted); font: .75rem var(--font-tech); }
+.category-filter { display: flex; align-items: center; gap: 8px; color: var(--text-secondary); font-size: .82rem; }
+.category-filter select { min-height: 42px; padding: 0 32px 0 12px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-surface); color: var(--text-primary); }
+.category-filter select:focus { border-color: var(--border-focus); outline: 3px solid var(--primary-soft); }
 .result-count { color: var(--text-muted); font-size: .82rem; }
 .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 24px; }
 .product-card { overflow: hidden; transition: box-shadow .18s ease, transform .18s ease; }
@@ -279,8 +282,10 @@ h2 { margin-bottom: var(--space-2); font-size: 1.25rem; line-height: 1.3; }
 .product-visual::before { top: -50px; right: 22px; }
 .product-visual::after { bottom: -72px; left: 28px; width: 150px; height: 150px; }
 .product-visual-icon { z-index: 1; display: grid; width: 56px; height: 56px; place-items: center; border: 1px solid var(--border-color); border-radius: 18px; background: var(--bg-surface); color: var(--primary); font-size: 1.5rem; box-shadow: var(--shadow-card); }
+.product-photo { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .product-stock { position: absolute; z-index: 2; top: 12px; right: 12px; }
 .product-content { padding: 18px; }
+.product-category { display: inline-block; margin-bottom: 8px; color: var(--primary); font-size: .72rem; font-weight: 600; }
 .product-card h3 { margin: 0 0 7px; font-size: 1.05rem; font-weight: 600; letter-spacing: -.01em; }
 .product-card p { min-height: 42px; margin: 0 0 14px; color: var(--text-secondary); font-size: .86rem; }
 .product-meta { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 16px; }

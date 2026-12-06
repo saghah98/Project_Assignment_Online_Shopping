@@ -9,14 +9,58 @@ CREATE TABLE IF NOT EXISTS users (
     created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+CREATE TABLE IF NOT EXISTS categories (
+    id   SERIAL PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE
+);
+
+CREATE TABLE IF NOT EXISTS subcategories (
+    id          SERIAL PRIMARY KEY,
+    category_id INTEGER NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
+    name        TEXT NOT NULL,
+    UNIQUE (category_id, name)
+);
+
 CREATE TABLE IF NOT EXISTS products (
     id            SERIAL PRIMARY KEY,
+    subcategory_id INTEGER NOT NULL REFERENCES subcategories(id) ON DELETE RESTRICT,
     name          TEXT NOT NULL,
     description   TEXT NOT NULL DEFAULT '',
     price         NUMERIC(10,2) NOT NULL CHECK (price >= 0),
     stock         INTEGER NOT NULL CHECK (stock >= 0),      -- filet de sécurité : jamais négatif
-    initial_stock INTEGER NOT NULL CHECK (initial_stock >= 0) -- sert au test de cohérence
+    initial_stock INTEGER NOT NULL CHECK (initial_stock >= 0), -- sert au test de cohérence
+    image_url     TEXT
 );
+
+ALTER TABLE products
+    ADD COLUMN IF NOT EXISTS subcategory_id INTEGER REFERENCES subcategories(id) ON DELETE RESTRICT;
+ALTER TABLE products
+    ADD COLUMN IF NOT EXISTS image_url TEXT;
+
+INSERT INTO categories (name)
+VALUES ('Informatique')
+ON CONFLICT (name) DO NOTHING;
+
+INSERT INTO subcategories (category_id, name)
+SELECT id, 'Accessoires informatiques'
+FROM categories
+WHERE name = 'Informatique'
+ON CONFLICT (category_id, name) DO NOTHING;
+
+UPDATE products
+SET subcategory_id = (
+    SELECT s.id
+    FROM subcategories s
+    JOIN categories c ON c.id = s.category_id
+    WHERE c.name = 'Informatique' AND s.name = 'Accessoires informatiques'
+)
+WHERE subcategory_id IS NULL;
+
+ALTER TABLE products
+    ALTER COLUMN subcategory_id SET NOT NULL;
+
+CREATE UNIQUE INDEX IF NOT EXISTS products_subcategory_name_uq
+    ON products (subcategory_id, name);
 
 -- Le panier est en base : les serveurs d'application restent stateless
 CREATE TABLE IF NOT EXISTS cart_items (
@@ -45,15 +89,3 @@ CREATE TABLE IF NOT EXISTS order_items (
 
 CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id);
 CREATE INDEX IF NOT EXISTS idx_items_order ON order_items(order_id);
-
--- Données de test
-INSERT INTO products (name, description, price, stock, initial_stock) VALUES
-  ('Clavier mécanique', 'Clavier AZERTY rétroéclairé',        59.90, 25, 25),
-  ('Souris sans fil',   'Souris ergonomique 2.4 GHz',         24.50, 40, 40),
-  ('Écran 24 pouces',   'Dalle IPS Full HD',                 189.00, 10, 10),
-  ('Casque audio',      'Casque fermé avec micro',            45.00, 30, 30),
-  ('Webcam HD',         'Webcam 1080p avec micro intégré',    35.00, 15, 15),
-  ('Disque SSD 512 Go', 'SSD SATA 2.5 pouces',                49.99, 20, 20),
-  ('Clé USB 64 Go',     'USB 3.0',                             8.90, 100, 100),
-  ('Dernier article',   'Une seule pièce (test de concurrence)', 99.00, 1, 1)
-ON CONFLICT DO NOTHING;

@@ -4,13 +4,16 @@ const { HttpError, asyncHandler } = require('../errors');
 
 const router = express.Router();
 
-const COLUMNS = 'id, name, description, price::float8 AS price, stock';
+const COLUMNS = 'p.id, p.name, p.description, p.price::float8 AS price, p.stock, c.name AS category, p.image_url AS "imageUrl"';
+const PRODUCT_TABLES = `products p
+  JOIN subcategories s ON s.id = p.subcategory_id
+  JOIN categories c ON c.id = s.category_id`;
 
 // GET /api/products  (public) : catalogue avec stock restant
 router.get(
   '/',
   asyncHandler(async (req, res) => {
-    const { rows } = await db.query(`SELECT ${COLUMNS} FROM products ORDER BY id`);
+    const { rows } = await db.query(`SELECT ${COLUMNS} FROM ${PRODUCT_TABLES} ORDER BY p.id`);
     res.json({ products: rows });
   })
 );
@@ -19,7 +22,7 @@ router.get(
 router.get(
   '/:id(\\d+)',
   asyncHandler(async (req, res) => {
-    const { rows } = await db.query(`SELECT ${COLUMNS} FROM products WHERE id = $1`, [req.params.id]);
+    const { rows } = await db.query(`SELECT ${COLUMNS} FROM ${PRODUCT_TABLES} WHERE p.id = $1`, [req.params.id]);
     if (!rows[0]) throw new HttpError(404, 'Produit introuvable');
     res.json({ product: rows[0] });
   })

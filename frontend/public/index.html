@@ -83,6 +83,15 @@
             <input id="product-search" type="search" placeholder="Rechercher un produit…" aria-label="Rechercher un produit">
             <kbd>/</kbd>
           </label>
+          <label class="category-filter">
+            <span>Catégorie</span>
+            <select id="category-filter" aria-label="Filtrer par catégorie">
+              <option value="all">Toutes les catégories</option>
+              <option value="Beauté">Beauté</option>
+              <option value="Vêtement">Vêtement</option>
+              <option value="Informatique">Informatique</option>
+            </select>
+          </label>
           <span id="product-count" class="result-count"></span>
         </div>
         <div id="products-grid" class="product-grid"></div>
