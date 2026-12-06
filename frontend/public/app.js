@@ -23,8 +23,9 @@ function readStoredUser() {
   catch (_) { return null; }
 }
 
-function euro(value) {
-  return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(Number(value) || 0);
+function dinar(value) {
+  const amount = new Intl.NumberFormat('fr-DZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(value) || 0);
+  return `${amount} DA`;
 }
 
 function escapeHtml(value) {
@@ -226,7 +227,7 @@ function renderProducts() {
       <div class="product-content">
         <h3>${escapeHtml(product.name)}</h3>
         <p>${escapeHtml(product.description || 'Un essentiel sélectionné avec soin.')}</p>
-        <div class="product-meta"><span class="price">${euro(product.price)}</span></div>
+        <div class="product-meta"><span class="price">${dinar(product.price)}</span></div>
         <div class="product-controls">
           <div class="stepper" aria-label="Quantité à ajouter">
             <button class="product-qty-minus" data-product-id="${product.id}" type="button" aria-label="Diminuer la quantité" ${product.stock <= 0 || quantity <= 1 ? 'disabled' : ''}>−</button>
@@ -235,7 +236,7 @@ function renderProducts() {
           </div>
           <button class="btn btn-primary btn-full add-cart" data-product-id="${product.id}"
             ${product.stock <= 0 ? 'disabled' : ''} type="button">
-            ${product.stock <= 0 ? 'Indisponible' : 'Ajouter au panier'}
+            ${product.stock <= 0 ? 'Indisponible' : '<span class="add-cart-label">Ajouter au panier</span>'}
           </button>
         </div>
       </div>
@@ -315,7 +316,7 @@ function renderCart() {
   const itemCount = state.cart.items.reduce((sum, item) => sum + item.quantity, 0);
   document.querySelector('#cart-count').textContent = itemCount;
   document.querySelector('#summary-count').textContent = `${itemCount} article${itemCount === 1 ? '' : 's'}`;
-  document.querySelector('#cart-total').textContent = euro(state.cart.total);
+  document.querySelector('#cart-total').textContent = dinar(state.cart.total);
   const container = document.querySelector('#cart-items');
   if (!state.cart.items.length) {
     container.innerHTML = `<div class="empty-state">
@@ -328,14 +329,14 @@ function renderCart() {
   } else {
     container.innerHTML = state.cart.items.map((item) => `
       <article class="cart-item">
-        <div class="cart-product"><strong class="cart-product-name">${escapeHtml(item.name)}</strong><small>${euro(item.price)} l’unité</small></div>
+        <div class="cart-product"><strong class="cart-product-name">${escapeHtml(item.name)}</strong><small>${dinar(item.price)} l’unité</small></div>
         <div class="quantity-control">
           <button class="cart-qty-minus" data-product-id="${item.productId}" type="button" aria-label="Diminuer la quantité">−</button>
           <input class="quantity" type="number" min="0" max="99" value="${item.quantity}"
             data-product-id="${item.productId}" aria-label="Quantité pour ${escapeHtml(item.name)}">
           <button class="cart-qty-plus" data-product-id="${item.productId}" type="button" aria-label="Augmenter la quantité" ${item.quantity >= 99 ? 'disabled' : ''}>+</button>
         </div>
-        <strong class="line-subtotal">${euro(item.subtotal)}</strong>
+        <strong class="line-subtotal">${dinar(item.subtotal)}</strong>
         <button class="remove-button" data-product-id="${item.productId}" type="button" title="Retirer" aria-label="Retirer ${escapeHtml(item.name)}">×</button>
       </article>
     `).join('');
@@ -423,7 +424,7 @@ async function checkout() {
     renderCart();
     document.querySelector('#checkout-status').textContent = '';
     document.querySelector('#confirmation-copy').innerHTML =
-      `Commande <strong class="order-id">#${escapeHtml(payload.order.id)}</strong> confirmée pour un total officiel de <strong>${euro(payload.order.total)}</strong>${payload.duplicate ? ' (commande déjà enregistrée)' : ''}.`;
+      `Commande <strong class="order-id">#${escapeHtml(payload.order.id)}</strong> confirmée pour un total officiel de <strong>${dinar(payload.order.total)}</strong>${payload.duplicate ? ' (commande déjà enregistrée)' : ''}.`;
     document.querySelector('#confirmation-modal').classList.remove('hidden');
     clearAlert();
     await refreshOrders();
@@ -466,8 +467,8 @@ function renderOrders() {
         <span class="badge badge-success">${escapeHtml(order.status)}</span>
       </div>
       <div class="order-meta">${new Date(order.createdAt).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })}</div>
-      <div class="summary-line"><span>Total de la commande</span><strong>${euro(order.total)}</strong></div>
-      <ul class="order-items">${order.items.map((item) => `<li><span>${escapeHtml(item.name)} × ${item.quantity}</span><strong>${euro(item.unitPrice)} pièce</strong></li>`).join('')}</ul>
+      <div class="summary-line"><span>Total de la commande</span><strong>${dinar(order.total)}</strong></div>
+      <ul class="order-items">${order.items.map((item) => `<li><span>${escapeHtml(item.name)} × ${item.quantity}</span><strong>${dinar(item.unitPrice)} pièce</strong></li>`).join('')}</ul>
     </article>
   `).join('');
 }

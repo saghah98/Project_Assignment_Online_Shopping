@@ -29,7 +29,8 @@ function getTransporter() {
 const escapeHtml = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-const money = (n) => `${Number(n).toFixed(2)} €`;
+const money = (n) =>
+  `${new Intl.NumberFormat('fr-DZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(n))} DA`;
 
 async function sendMail({ to, subject, text, html }) {
   const info = await getTransporter().sendMail({ from: cfg.smtp.from, to, subject, text, html });
