@@ -1,2 +1,35 @@
-node_modules/
+
+# Environment variables and secrets
 .env
+.env.*
+!.env.example
+
+# Database credentials and private configuration
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+credentials/
+
+# Node.js
+node_modules/
+
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+
+# Build and temporary files
+build/
+dist/
+*.log
+*.tmp
+*.bak
+
+# IDE and operating system
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
