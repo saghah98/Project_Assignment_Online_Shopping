@@ -67,8 +67,8 @@ La page 3 du rapport répartit le travail en quatre rôles. Le document ne nomme
 | Rôle | Membre et branche | Responsabilités et vérifications |
 | --- | --- | --- |
 | Personne 1 — réseau et équilibrage | **Manseur Adel** (`adel`) | Configurer HAProxy/Nginx en round-robin, définir les health checks et la topologie réseau; réaliser le test 1 (panne applicative) et le test 3 (répartition normale). |
-| Personne 2 — frontend (tier 1) | **Mahrane Maria Sarah** (`sarah`) | Réaliser l’interface stateless (connexion, catalogue, panier, confirmation, commandes et stock), appeler l’API via le répartiteur, afficher les erreurs et préparer le scénario/vidéo de démonstration. |
-| Personne 3 — serveurs applicatifs (tier 2) | **Bensaid Mouncef Farid** (`farid`) | Développer l’API et ses règles métier; protéger stock et commandes, calculer les totaux, gérer l’idempotence, permettre plusieurs instances et la reconnexion après failover; réaliser le test 4 de cohérence/durabilité. |
+| Personne 2 — frontend (tier 1) | **Bensaid Mouncef Farid** (`farid`) | Réaliser l’interface stateless (connexion, catalogue, panier, confirmation, commandes et stock), appeler l’API via le répartiteur, afficher les erreurs et préparer le scénario/vidéo de démonstration. |
+| Personne 3 — serveurs applicatifs (tier 2) | **Mahrane Maria Sarah** (`sarah`) | Développer l’API et ses règles métier; protéger stock et commandes, calculer les totaux, gérer l’idempotence, permettre plusieurs instances et la reconnexion après failover; réaliser le test 4 de cohérence/durabilité. |
 | Personne 4 — base et failover (tier 3) | **Lamani Nawel** (`nawel`) | Définir le schéma et les données de test, configurer PostgreSQL primaire/réplica, documenter les scripts de bascule et réaliser le test 2 de panne du primaire. |
 
 Le rapport, les choix de configuration et la démonstration sont un travail commun : chacun documente sa couche et analyse les résultats de ses tests; la topologie et l’assemblage du rapport sont coordonnés par la personne 1.
