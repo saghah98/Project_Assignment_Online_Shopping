@@ -12,6 +12,7 @@
 ## Applying the Schema
 - New database: run `schema.sql` (or `sql/schema.sql` for the seeded IT catalog). Then run `sql/seed_products.sql` to add the complementary categories and products.
 - Existing database: take a database backup, then run `migrations/20261206_nawel_schema.sql` once against the primary. The migration runs in a transaction and records its version in `schema_migrations`.
+- Existing products with empty image URLs: run `sql/backfill_product_images.sql` against the primary. It only fills missing URLs and leaves existing image choices unchanged.
 - Database roles and passwords are provisioned separately; schema files contain no role passwords.
 
 ## Connection Info for Backend & Lead

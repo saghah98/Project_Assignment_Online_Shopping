@@ -109,7 +109,8 @@ UPDATE products AS p
     ('Casque audio', '/product-images/casque-audio.jpg'),
     ('Webcam HD', '/product-images/webcam-hd.webp'),
     ('Disque SSD 512 Go', '/product-images/disque-ssd-512-go.jpg'),
-    ('Clé USB 64 Go', '/product-images/cle-usb-64-go.jpg')
+    ('Clé USB 64 Go', '/product-images/cle-usb-64-go.jpg'),
+    ('Dernier article', '/product-images/pexels-marcelochagas-7091930.jpg')
  ) AS sample(name, image_url)
  WHERE p.subcategory_id = s.id
    AND c.name = 'Informatique'
