@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="850" viewBox="0 0 1400 850" role="img" aria-labelledby="title description">
+  <title id="title">Scénario de panne d’une instance applicative</title>
+  <desc id="description">Lorsque s2 tombe en panne, le contrôle de santé la détecte et HAProxy la retire de la rotation. Les nouvelles requêtes passent par s1; PostgreSQL reste disponible. Au redémarrage, s2 ne revient dans la rotation qu’après un contrôle de santé réussi.</desc>
+  <defs>
+    <linearGradient id="header" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#034078"/><stop offset="1" stop-color="#022542"/></linearGradient>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5 0 10Z" fill="#034078"/></marker>
+    <style>
+      text{font-family:"Segoe UI",Arial,sans-serif;fill:#0B1F36}.eyebrow{font-size:14px;font-weight:700;letter-spacing:2px;fill:#F48C06}.title{font-size:32px;font-weight:750;fill:#fff}.subtitle{font-size:16px;fill:#DCEAF7}
+      .layer{font-size:12px;font-weight:750;letter-spacing:1px;fill:#44546A}.heading{font-size:20px;font-weight:750}.copy{font-size:15px;fill:#44546A}.small{font-size:13px;fill:#44546A}.stepTitle{font-size:15px;font-weight:750;fill:#034078}.stepCopy{font-size:14px;fill:#44546A}.noteTitle{font-size:14px;font-weight:750;fill:#034078}.note{font-size:14px;fill:#44546A}
+      .panel{fill:#fff;stroke:#DCE4ED;stroke-width:1.5}.step{fill:#fff;stroke:#DCE4ED;stroke-width:1.5}.flow{stroke:#034078;stroke-width:3.5;fill:none;stroke-linecap:round}.green{fill:#ECFDF5}.greenText{fill:#047857;font-size:12px;font-weight:700}.red{fill:#FEF2F2}.redText{fill:#B91C1C;font-size:12px;font-weight:700}
+    </style>
+  </defs>
+  <rect width="1400" height="850" fill="#F6F8FB"/><path d="M0 0H1400V130H0Z" fill="url(#header)"/>
+  <text x="42" y="37" class="eyebrow">PANTA STORE · SCÉNARIO 02</text>
+  <text x="42" y="81" class="title">Panne d’une instance applicative</text>
+  <text x="42" y="109" class="subtitle">Détection par sonde · retrait de s2 · service maintenu par s1 après convergence</text>
+  <rect x="40" y="153" width="1320" height="38" rx="12" fill="#FFF3E0" stroke="#F2C27B"/>
+  <circle cx="60" cy="172" r="5" fill="#B45F00"/><text x="76" y="177" class="small">ÉTAT DU TEST : s2 est arrêtée; s1 et PostgreSQL restent disponibles.</text>
+
+  <g>
+    <rect x="40" y="215" width="300" height="270" rx="18" class="panel"/><rect x="40" y="215" width="300" height="6" rx="3" fill="#034078"/>
+    <text x="62" y="250" class="layer">CLIENT · TIER 1</text><text x="62" y="284" class="heading">Navigateur + Nginx</text>
+    <text x="62" y="322" class="copy">Les fichiers statiques</text><text x="62" y="349" class="copy">restent servis par Nginx.</text>
+    <text x="62" y="390" class="copy">Les nouveaux appels API</text><text x="62" y="417" class="copy">sont renvoyés au répartiteur.</text>
+    <text x="62" y="458" class="small">Pas d’affinité s1/s2 requise.</text>
+  </g>
+  <g>
+    <rect x="370" y="215" width="300" height="270" rx="18" class="panel"/><rect x="370" y="215" width="300" height="6" rx="3" fill="#F48C06"/>
+    <text x="392" y="250" class="layer">ÉQUILIBRAGE</text><text x="392" y="284" class="heading">HAProxy</text>
+    <text x="392" y="322" class="copy">La sonde /health de s2</text><text x="392" y="349" class="copy">échoue ou ne répond plus.</text>
+    <text x="392" y="390" class="copy">Après détection, s2 est</text><text x="392" y="417" class="copy">retirée de la rotation.</text>
+    <rect x="392" y="442" width="110" height="24" rx="12" class="green"/><text x="447" y="458" text-anchor="middle" class="greenText">s1 maintenue</text>
+  </g>
+  <g>
+    <rect x="700" y="215" width="300" height="270" rx="18" fill="#fff" stroke="#FECACA" stroke-width="1.5"/><rect x="700" y="215" width="300" height="6" rx="3" fill="#DC2626"/>
+    <text x="722" y="250" class="layer">SERVEURS · TIER 2</text><text x="722" y="284" class="heading">s1 active · s2 arrêtée</text>
+    <text x="722" y="322" class="copy">s1 traite les appels reçus.</text><text x="722" y="349" class="copy">s2 ne répond plus à /health.</text>
+    <rect x="722" y="374" width="70" height="24" rx="12" class="green"/><text x="757" y="390" text-anchor="middle" class="greenText">s1 OK</text>
+    <rect x="802" y="374" width="98" height="24" rx="12" class="red"/><text x="851" y="390" text-anchor="middle" class="redText">s2 DOWN</text>
+    <text x="722" y="435" class="small">Panier et session non locaux.</text>
+  </g>
+  <g>
+    <rect x="1030" y="215" width="300" height="270" rx="18" class="panel"/><rect x="1030" y="215" width="300" height="6" rx="3" fill="#034078"/>
+    <text x="1052" y="250" class="layer">PERSISTANCE · TIER 3</text><text x="1052" y="284" class="heading">PostgreSQL inchangé</text>
+    <text x="1052" y="322" class="copy">CT100 reste le primaire</text><text x="1052" y="349" class="copy">des lectures et écritures.</text>
+    <text x="1052" y="390" class="copy">CT101 continue de recevoir</text><text x="1052" y="417" class="copy">les WAL en asynchrone.</text>
+    <text x="1052" y="458" class="small">Aucune panne de base ici.</text>
+  </g>
+  <path d="M342 365H362" class="flow" marker-end="url(#arrow)"/><path d="M672 365H692" class="flow" marker-end="url(#arrow)"/><path d="M1002 365H1022" class="flow" marker-end="url(#arrow)"/>
+
+  <text x="40" y="526" class="noteTitle">SÉQUENCE DE DÉTECTION ET DE REPRISE</text>
+  <g>
+    <rect x="40" y="545" width="300" height="150" rx="15" class="step"/><circle cx="66" cy="577" r="15" fill="#E8F0F8"/><text x="66" y="582" text-anchor="middle" class="stepTitle">1</text>
+    <text x="92" y="582" class="stepTitle">Arrêt de s2</text><text x="62" y="619" class="stepCopy">Le test simule la panne;</text><text x="62" y="642" class="stepCopy">sa sonde devient non saine.</text>
+  </g>
+  <g>
+    <rect x="370" y="545" width="300" height="150" rx="15" class="step"/><circle cx="396" cy="577" r="15" fill="#E8F0F8"/><text x="396" y="582" text-anchor="middle" class="stepTitle">2</text>
+    <text x="422" y="582" class="stepTitle">Retrait de la rotation</text><text x="392" y="619" class="stepCopy">HAProxy cesse d’envoyer</text><text x="392" y="642" class="stepCopy">les nouvelles requêtes à s2.</text>
+  </g>
+  <g>
+    <rect x="700" y="545" width="300" height="150" rx="15" class="step"/><circle cx="726" cy="577" r="15" fill="#E8F0F8"/><text x="726" y="582" text-anchor="middle" class="stepTitle">3</text>
+    <text x="752" y="582" class="stepTitle">Continuité via s1</text><text x="722" y="619" class="stepCopy">Les appels suivants arrivent</text><text x="722" y="642" class="stepCopy">sur s1 et utilisent la même DB.</text>
+  </g>
+  <g>
+    <rect x="1030" y="545" width="300" height="150" rx="15" class="step"/><circle cx="1056" cy="577" r="15" fill="#E8F0F8"/><text x="1056" y="582" text-anchor="middle" class="stepTitle">4</text>
+    <text x="1082" y="582" class="stepTitle">Retour de s2</text><text x="1052" y="619" class="stepCopy">Après redémarrage et sonde</text><text x="1052" y="642" class="stepCopy">saine, s2 rejoint la rotation.</text>
+  </g>
+  <rect x="40" y="722" width="1320" height="88" rx="15" fill="#fff" stroke="#DCE4ED"/>
+  <text x="62" y="753" class="noteTitle">LIMITE À GARDER EN TÊTE</text><text x="62" y="781" class="note">La détection n’est pas instantanée : une requête en cours ou envoyée pendant la convergence peut échouer. Le rapport contient des preuves de continuité via s1 et de retour d’une instance.</text>
+</svg>

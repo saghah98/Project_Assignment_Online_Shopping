@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="850" viewBox="0 0 1400 850" role="img" aria-labelledby="title description">
+  <title id="title">Cohérence des commandes et durabilité du stock</title>
+  <desc id="description">Le navigateur soumet une commande avec une clé d’idempotence. HAProxy peut distribuer des soumissions vers différentes instances. L’API traite chaque commande dans une transaction, vérifie atomiquement le stock, calcule le prix côté serveur et annule tout changement en cas d’erreur. PostgreSQL conserve les contraintes et réplique les écritures de façon asynchrone.</desc>
+  <defs>
+    <linearGradient id="header" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#034078"/><stop offset="1" stop-color="#022542"/></linearGradient>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5 0 10Z" fill="#034078"/></marker>
+    <style>
+      text{font-family:"Segoe UI",Arial,sans-serif;fill:#0B1F36}.eyebrow{font-size:14px;font-weight:700;letter-spacing:2px;fill:#F48C06}.title{font-size:32px;font-weight:750;fill:#fff}.subtitle{font-size:16px;fill:#DCEAF7}
+      .layer{font-size:12px;font-weight:750;letter-spacing:1px;fill:#44546A}.heading{font-size:20px;font-weight:750}.copy{font-size:15px;fill:#44546A}.small{font-size:13px;fill:#44546A}.stepTitle{font-size:15px;font-weight:750;fill:#034078}.stepCopy{font-size:14px;fill:#44546A}.noteTitle{font-size:14px;font-weight:750;fill:#034078}.note{font-size:14px;fill:#44546A}
+      .panel{fill:#fff;stroke:#DCE4ED;stroke-width:1.5}.step{fill:#fff;stroke:#DCE4ED;stroke-width:1.5}.flow{stroke:#034078;stroke-width:3.5;fill:none;stroke-linecap:round}.green{fill:#ECFDF5}.greenText{fill:#047857;font-size:12px;font-weight:700}.amber{fill:#FFF3E0}.amberText{fill:#B45F00;font-size:12px;font-weight:700}
+    </style>
+  </defs>
+  <rect width="1400" height="850" fill="#F6F8FB"/><path d="M0 0H1400V130H0Z" fill="url(#header)"/>
+  <text x="42" y="37" class="eyebrow">PANTA STORE · SCÉNARIO 04</text>
+  <text x="42" y="81" class="title">Cohérence des commandes et du stock</text>
+  <text x="42" y="109" class="subtitle">Soumissions répétées ou concurrentes · transaction atomique · vérification après failover</text>
+  <rect x="40" y="153" width="1320" height="38" rx="12" fill="#E8F0F8" stroke="#B9CADB"/>
+  <circle cx="60" cy="172" r="5" fill="#034078"/><text x="76" y="177" class="small">TEST : soumission répétée et commandes concurrentes pour un stock limité; vérifier commandes et quantités avant/après bascule.</text>
+
+  <g>
+    <rect x="40" y="215" width="300" height="270" rx="18" class="panel"/><rect x="40" y="215" width="300" height="6" rx="3" fill="#034078"/>
+    <text x="62" y="250" class="layer">CLIENT · TIER 1</text><text x="62" y="284" class="heading">Panier et confirmation</text>
+    <text x="62" y="322" class="copy">Envoie la demande de commande</text><text x="62" y="349" class="copy">et une clé UUID unique.</text>
+    <text x="62" y="390" class="copy">N’impose pas le prix final</text><text x="62" y="417" class="copy">ni la quantité disponible.</text>
+    <text x="62" y="458" class="small">L’API reste l’autorité métier.</text>
+  </g>
+  <g>
+    <rect x="370" y="215" width="300" height="270" rx="18" class="panel"/><rect x="370" y="215" width="300" height="6" rx="3" fill="#034078"/>
+    <text x="392" y="250" class="layer">ÉQUILIBRAGE</text><text x="392" y="284" class="heading">HAProxy</text>
+    <text x="392" y="322" class="copy">Peut envoyer deux appels</text><text x="392" y="349" class="copy">vers s1 et s2 sans affinité.</text>
+    <text x="392" y="390" class="copy">La concurrence est arbitrée</text><text x="392" y="417" class="copy">par les transactions SQL.</text>
+    <text x="392" y="458" class="small">Même source de données partagée.</text>
+  </g>
+  <g>
+    <rect x="700" y="215" width="300" height="270" rx="18" class="panel"/><rect x="700" y="215" width="300" height="6" rx="3" fill="#034078"/>
+    <text x="722" y="250" class="layer">SERVEURS · TIER 2</text><text x="722" y="284" class="heading">API en transaction</text>
+    <text x="722" y="322" class="copy">Clé unique : doublon renvoie</text><text x="722" y="349" class="copy">la commande déjà créée.</text>
+    <text x="722" y="390" class="copy">Décrémente si stock suffisant;</text><text x="722" y="417" class="copy">prix calculé côté serveur.</text>
+    <text x="722" y="458" class="small">Erreur : rollback de la transaction.</text>
+  </g>
+  <g>
+    <rect x="1030" y="215" width="300" height="270" rx="18" class="panel"/><rect x="1030" y="215" width="300" height="6" rx="3" fill="#F48C06"/>
+    <text x="1052" y="250" class="layer">PERSISTANCE · TIER 3</text><text x="1052" y="284" class="heading">PostgreSQL primaire</text>
+    <text x="1052" y="322" class="copy">Contraintes et mises à jour</text><text x="1052" y="349" class="copy">conditionnelles protègent le stock.</text>
+    <text x="1052" y="390" class="copy">Commit : commande, lignes</text><text x="1052" y="417" class="copy">et stock sont cohérents.</text>
+    <text x="1052" y="458" class="small">Réplica asynchrone : vérifier après.</text>
+  </g>
+  <path d="M342 365H362" class="flow" marker-end="url(#arrow)"/><path d="M672 365H692" class="flow" marker-end="url(#arrow)"/><path d="M1002 365H1022" class="flow" marker-end="url(#arrow)"/>
+
+  <text x="40" y="526" class="noteTitle">RÉSULTAT À VÉRIFIER</text>
+  <g>
+    <rect x="40" y="545" width="300" height="150" rx="15" class="step"/><circle cx="66" cy="577" r="15" fill="#E8F0F8"/><text x="66" y="582" text-anchor="middle" class="stepTitle">1</text>
+    <text x="92" y="582" class="stepTitle">Répéter une requête</text><text x="62" y="619" class="stepCopy">Même clé d’idempotence :</text><text x="62" y="642" class="stepCopy">pas de seconde commande.</text>
+  </g>
+  <g>
+    <rect x="370" y="545" width="300" height="150" rx="15" class="step"/><circle cx="396" cy="577" r="15" fill="#E8F0F8"/><text x="396" y="582" text-anchor="middle" class="stepTitle">2</text>
+    <text x="422" y="582" class="stepTitle">Commander en parallèle</text><text x="392" y="619" class="stepCopy">Pour un stock limité, seules</text><text x="392" y="642" class="stepCopy">les quantités disponibles passent.</text>
+  </g>
+  <g>
+    <rect x="700" y="545" width="300" height="150" rx="15" class="step"/><circle cx="726" cy="577" r="15" fill="#E8F0F8"/><text x="726" y="582" text-anchor="middle" class="stepTitle">3</text>
+    <text x="752" y="582" class="stepTitle">Contrôler l’intégrité</text><text x="722" y="619" class="stepCopy">Stock ≥ 0; total = lignes;</text><text x="722" y="642" class="stepCopy">aucune commande partielle.</text>
+  </g>
+  <g>
+    <rect x="1030" y="545" width="300" height="150" rx="15" class="step"/><circle cx="1056" cy="577" r="15" fill="#FFF3E0"/><text x="1056" y="582" text-anchor="middle" class="amberText">4</text>
+    <text x="1082" y="582" class="stepTitle">Après la bascule</text><text x="1052" y="619" class="stepCopy">Comparer commandes et stock</text><text x="1052" y="642" class="stepCopy">sur le primaire promu.</text>
+  </g>
+  <rect x="40" y="722" width="1320" height="88" rx="15" fill="#fff" stroke="#F2C27B"/>
+  <text x="62" y="753" class="noteTitle">DURABILITÉ : LIMITE DE LA RÉPLICATION ASYNCHRONE</text><text x="62" y="781" class="note">L’idempotence évite les doubles effets lors d’une nouvelle tentative; elle ne restaure pas une écriture absente du réplica. Vérifier la réplication et les données après failover.</text>
+</svg>

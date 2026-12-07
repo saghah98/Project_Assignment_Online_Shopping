@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="850" viewBox="0 0 1400 850" role="img" aria-labelledby="title description">
+  <title id="title">Scénario normal : répartition des requêtes</title>
+  <desc id="description">En fonctionnement normal, le frontend sans état local est servi par Nginx, qui transmet les appels API à HAProxy. HAProxy vérifie s1 et s2 puis répartit les requêtes entre ces instances. Les deux instances utilisent le primaire PostgreSQL, qui réplique les changements de façon asynchrone vers le standby.</desc>
+  <defs>
+    <linearGradient id="header" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#034078"/><stop offset="1" stop-color="#022542"/></linearGradient>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5 0 10Z" fill="#034078"/></marker>
+    <style>
+      text{font-family:"Segoe UI",Arial,sans-serif;fill:#0B1F36}.eyebrow{font-size:14px;font-weight:700;letter-spacing:2px;fill:#F48C06}.title{font-size:32px;font-weight:750;fill:#fff}.subtitle{font-size:16px;fill:#DCEAF7}
+      .layer{font-size:12px;font-weight:750;letter-spacing:1px;fill:#44546A}.heading{font-size:20px;font-weight:750}.copy{font-size:15px;fill:#44546A}.small{font-size:13px;fill:#44546A}.stepTitle{font-size:15px;font-weight:750;fill:#034078}.stepCopy{font-size:14px;fill:#44546A}.noteTitle{font-size:14px;font-weight:750;fill:#034078}.note{font-size:14px;fill:#44546A}
+      .panel{fill:#fff;stroke:#DCE4ED;stroke-width:1.5}.step{fill:#fff;stroke:#DCE4ED;stroke-width:1.5}.flow{stroke:#034078;stroke-width:3.5;fill:none;stroke-linecap:round}.green{fill:#ECFDF5}.greenText{fill:#047857;font-size:12px;font-weight:700}
+    </style>
+  </defs>
+  <rect width="1400" height="850" fill="#F6F8FB"/><path d="M0 0H1400V130H0Z" fill="url(#header)"/>
+  <text x="42" y="37" class="eyebrow">PANTA STORE · SCÉNARIO 01</text>
+  <text x="42" y="81" class="title">Mode normal — répartition des requêtes</text>
+  <text x="42" y="109" class="subtitle">Deux instances saines · réponses distribuées · données centralisées sur le primaire</text>
+  <rect x="40" y="153" width="1320" height="38" rx="12" fill="#ECFDF5" stroke="#A7F3D0"/>
+  <circle cx="60" cy="172" r="5" fill="#059669"/><text x="76" y="177" class="small">ÉTAT INITIAL : s1, s2 et le primaire sont disponibles; réplication du primaire vers le standby en cours.</text>
+
+  <g>
+    <rect x="40" y="215" width="300" height="270" rx="18" class="panel"/><rect x="40" y="215" width="300" height="6" rx="3" fill="#034078"/>
+    <text x="62" y="250" class="layer">CLIENT · TIER 1</text><text x="62" y="284" class="heading">Navigateur + Nginx</text>
+    <text x="62" y="322" class="copy">Nginx sert HTML, CSS, JS</text><text x="62" y="349" class="copy">et les images statiques.</text>
+    <text x="62" y="390" class="copy">Frontend sans état local;</text><text x="62" y="417" class="copy">/api passe par le répartiteur.</text>
+    <text x="62" y="458" class="small">Proxy /api à activer dans la config.</text>
+  </g>
+  <g>
+    <rect x="370" y="215" width="300" height="270" rx="18" class="panel"/><rect x="370" y="215" width="300" height="6" rx="3" fill="#034078"/>
+    <text x="392" y="250" class="layer">ÉQUILIBRAGE</text><text x="392" y="284" class="heading">HAProxy</text>
+    <text x="392" y="322" class="copy">Sonde la santé des nœuds</text><text x="392" y="349" class="copy">avec GET /health.</text>
+    <text x="392" y="390" class="copy">Répartit en round-robin</text><text x="392" y="417" class="copy">entre s1 et s2 sains.</text>
+    <rect x="392" y="442" width="116" height="24" rx="12" class="green"/><text x="450" y="458" text-anchor="middle" class="greenText">2 nœuds OK</text>
+  </g>
+  <g>
+    <rect x="700" y="215" width="300" height="270" rx="18" class="panel"/><rect x="700" y="215" width="300" height="6" rx="3" fill="#034078"/>
+    <text x="722" y="250" class="layer">SERVEURS · TIER 2</text><text x="722" y="284" class="heading">API Node.js / Express</text>
+    <text x="722" y="322" class="copy">s1 et s2 ont la même</text><text x="722" y="349" class="copy">configuration applicative.</text>
+    <text x="722" y="390" class="copy">Chaque instance traite</text><text x="722" y="417" class="copy">l’appel sans état local.</text>
+    <text x="722" y="458" class="small">Réponse avec X-Served-By.</text>
+  </g>
+  <g>
+    <rect x="1030" y="215" width="300" height="270" rx="18" class="panel"/><rect x="1030" y="215" width="300" height="6" rx="3" fill="#F48C06"/>
+    <text x="1052" y="250" class="layer">PERSISTANCE · TIER 3</text><text x="1052" y="284" class="heading">PostgreSQL</text>
+    <text x="1052" y="322" class="copy">CT100 reçoit lectures</text><text x="1052" y="349" class="copy">et écritures applicatives.</text>
+    <text x="1052" y="390" class="copy">CT101 reçoit les WAL</text><text x="1052" y="417" class="copy">par réplication asynchrone.</text>
+    <text x="1052" y="458" class="small">Le standby n’est pas promu.</text>
+  </g>
+  <path d="M342 365H362" class="flow" marker-end="url(#arrow)"/><path d="M672 365H692" class="flow" marker-end="url(#arrow)"/><path d="M1002 365H1022" class="flow" marker-end="url(#arrow)"/>
+
+  <text x="40" y="526" class="noteTitle">SÉQUENCE DE TRAITEMENT</text>
+  <g>
+    <rect x="40" y="545" width="300" height="150" rx="15" class="step"/><circle cx="66" cy="577" r="15" fill="#E8F0F8"/><text x="66" y="582" text-anchor="middle" class="stepTitle">1</text>
+    <text x="92" y="582" class="stepTitle">Appel API</text><text x="62" y="619" class="stepCopy">Le navigateur demande une</text><text x="62" y="642" class="stepCopy">action via le proxy /api.</text>
+  </g>
+  <g>
+    <rect x="370" y="545" width="300" height="150" rx="15" class="step"/><circle cx="396" cy="577" r="15" fill="#E8F0F8"/><text x="396" y="582" text-anchor="middle" class="stepTitle">2</text>
+    <text x="422" y="582" class="stepTitle">Choix d’instance</text><text x="392" y="619" class="stepCopy">HAProxy sélectionne s1 ou s2</text><text x="392" y="642" class="stepCopy">selon la rotation normale.</text>
+  </g>
+  <g>
+    <rect x="700" y="545" width="300" height="150" rx="15" class="step"/><circle cx="726" cy="577" r="15" fill="#E8F0F8"/><text x="726" y="582" text-anchor="middle" class="stepTitle">3</text>
+    <text x="752" y="582" class="stepTitle">Règle métier</text><text x="722" y="619" class="stepCopy">L’API lit ou écrit sur le</text><text x="722" y="642" class="stepCopy">primaire PostgreSQL.</text>
+  </g>
+  <g>
+    <rect x="1030" y="545" width="300" height="150" rx="15" class="step"/><circle cx="1056" cy="577" r="15" fill="#E8F0F8"/><text x="1056" y="582" text-anchor="middle" class="stepTitle">4</text>
+    <text x="1082" y="582" class="stepTitle">Réponse et réplication</text><text x="1052" y="619" class="stepCopy">La réponse revient au client;</text><text x="1052" y="642" class="stepCopy">le standby reçoit les WAL.</text>
+  </g>
+  <rect x="40" y="722" width="1320" height="88" rx="15" fill="#fff" stroke="#DCE4ED"/>
+  <text x="62" y="753" class="noteTitle">OBSERVATION</text><text x="62" y="781" class="note">Le rapport montre des réponses de santé 200 alternées entre s1 et s2. La réplication est asynchrone et n’implique pas une lecture sur le standby.</text>
+</svg>

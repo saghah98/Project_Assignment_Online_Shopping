@@ -8,6 +8,7 @@ Application de vente en ligne conçue comme un projet de systèmes distribués. 
 
 - [Aperçu](#aperçu)
 - [Architecture](#architecture)
+- [Scénarios de fonctionnement et de résilience](#scénarios-de-fonctionnement-et-de-résilience)
 - [Énoncé et critères de réussite](#énoncé-et-critères-de-réussite)
 - [Répartition des tâches](#répartition-des-tâches)
 - [Fonctionnalités](#fonctionnalités)
@@ -44,6 +45,36 @@ Le navigateur récupère l’interface et les images statiques via Nginx. Les ap
 | Données | PostgreSQL primaire et réplica | Persistance, cohérence et réplication |
 | Entrée du déploiement | HAProxy sur l’hôte Proxmox | Routage vers les instances applicatives et vérifications de santé |
 | Interface statique | Nginx | Sert les fichiers HTML, CSS et JavaScript |
+
+## Scénarios de fonctionnement et de résilience
+
+Ces schémas détaillent la réaction des couches aux trois expériences demandées dans l’énoncé — répartition normale, panne d’un serveur applicatif et panne du primaire PostgreSQL — ainsi qu’au contrôle de cohérence des commandes et du stock. Ils décrivent le comportement prévu par l’architecture et le code; un schéma seul ne constitue pas une preuve d’exécution.
+
+Les résultats historiques du rapport confirment la répartition normale et la continuité après l’arrêt d’une instance applicative. La stratégie de reprise PostgreSQL est documentée dans le code, mais le rapport ne fournit pas de preuve de panne/bascule du primaire ni de vérification de durabilité après cette bascule. De plus, la configuration HAProxy n’est pas livrée dans le dépôt et le proxy `/api` de Nginx est commenté par défaut : ces éléments doivent être configurés pour reproduire les scénarios.
+
+### 1. Fonctionnement normal — répartition des requêtes
+
+![Scénario normal : Nginx transmet les appels API à HAProxy, qui répartit les requêtes entre s1 et s2; les deux instances utilisent le primaire PostgreSQL](docs/figures/scenarios/scenario-normal.svg)
+
+Quand les deux instances sont saines, HAProxy distribue les appels API en round-robin. Chaque instance peut traiter la requête indépendamment; PostgreSQL primaire reste la source de vérité et envoie les changements au réplica de manière asynchrone.
+
+### 2. Panne d’une instance applicative
+
+![Panne applicative : la sonde de santé détecte s2 indisponible, HAProxy l’écarte et dirige les nouvelles requêtes vers s1](docs/figures/scenarios/scenario-panne-application.svg)
+
+Après détection de la panne, les nouvelles requêtes sont envoyées à l’instance saine. Le frontend statique et les données persistées ne dépendent pas de l’état mémoire de `s2`. Une requête déjà en cours peut toutefois échouer pendant la détection; le scénario ne garantit pas une interruption imperceptible.
+
+### 3. Panne du primaire PostgreSQL et bascule
+
+![Panne PostgreSQL : après l’indisponibilité du primaire, l’opérateur vérifie puis promeut manuellement le réplica; les instances redécouvrent le nouveau primaire](docs/figures/scenarios/scenario-panne-base.svg)
+
+La promotion du réplica est une opération manuelle. Après la promotion, les instances peuvent redécouvrir le primaire via `DB_HOSTS`, reconstruire leur pool et retenter une transaction. La réplication étant asynchrone, il faut vérifier le retard de réplication et comparer les commandes et stocks : les dernières écritures peuvent ne pas avoir atteint le réplica. L’ancien primaire doit être isolé avant toute remise en service afin d’éviter deux nœuds acceptant des écritures.
+
+### 4. Cohérence des commandes et durabilité du stock
+
+![Cohérence : la clé d’idempotence et la transaction protègent les commandes, tandis qu’une mise à jour atomique empêche le stock négatif; la durabilité après bascule doit être vérifiée](docs/figures/scenarios/scenario-coherence.svg)
+
+L’API utilise une clé d’idempotence unique, une transaction et une décrémentation conditionnelle du stock. Un doublon réutilise la commande existante; si le stock est insuffisant, la transaction est annulée. Après une bascule PostgreSQL, il faut néanmoins comparer les commandes et stocks avant/après : la réplication asynchrone ne garantit pas à elle seule la conservation de chaque écriture récemment validée.
 
 ## Énoncé et critères de réussite
 
