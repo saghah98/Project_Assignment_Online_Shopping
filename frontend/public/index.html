@@ -59,13 +59,14 @@
           <button class="btn btn-primary" type="submit">Se connecter</button>
         </form>
         <form id="register-form" class="form hidden">
-          <label for="register-name">Nom</label>
-          <input id="register-name" type="text" name="name" autocomplete="name" placeholder="Votre nom">
+          <label for="register-username">Nom d’utilisateur <span class="label-hint">3 à 30 caractères : lettres, chiffres, point, tiret ou tiret bas</span></label>
+          <input id="register-username" type="text" name="username" minlength="3" maxlength="30" pattern="[A-Za-z0-9._-]+" autocomplete="username" placeholder="Votre nom d’utilisateur" required>
           <label for="register-email">Adresse e-mail</label>
           <input id="register-email" type="email" name="email" autocomplete="email" placeholder="vous@exemple.fr" required>
           <label for="register-password">Mot de passe <span class="label-hint">8 caractères minimum</span></label>
           <input id="register-password" type="password" name="password" minlength="8" autocomplete="new-password" placeholder="Choisissez un mot de passe" required>
           <p id="register-error" class="form-error hidden" role="alert"></p>
+          <p id="register-success" class="form-success hidden" role="status" aria-live="polite"></p>
           <button class="btn btn-primary" type="submit">Créer mon compte</button>
         </form>
         <p class="auth-footnote">Votre session est sécurisée et votre panier reste disponible sur tous nos serveurs.</p>

@@ -39,16 +39,28 @@ async function sendMail({ to, subject, text, html }) {
 }
 
 function sendWelcomeEmail(user) {
-  const name = escapeHtml(user.name || user.email);
+  const name = escapeHtml(user.display_name || user.username || user.email);
   return sendMail({
     to: user.email,
     subject: 'Bienvenue sur la boutique',
-    text: `Bonjour ${user.name || user.email},\n\nVotre compte a bien été créé.\n\nÀ bientôt !`,
-    html: `<h2>Bienvenue, ${name} !</h2><p>Votre compte a bien été créé.</p><p>À bientôt sur la boutique.</p>`,
+    text: `Bonjour ${user.display_name || user.username || user.email},\n\nVotre compte a bien été confirmé.\n\nÀ bientôt !`,
+    html: `<h2>Bienvenue, ${name} !</h2><p>Votre compte a bien été confirmé.</p><p>À bientôt sur la boutique.</p>`,
+  });
+}
+
+function sendConfirmationEmail(user, link) {
+  const name = escapeHtml(user.display_name || user.username || user.email);
+  const safeLink = escapeHtml(link);
+  return sendMail({
+    to: user.email,
+    subject: 'Confirmez votre compte PANTA STORE',
+    text: `Bonjour ${user.display_name || user.username || user.email},\n\nConfirmez votre compte en ouvrant ce lien :\n${link}\n\nSi vous n'êtes pas à l'origine de cette inscription, ignorez cet e-mail.`,
+    html: `<h2>Bonjour ${name},</h2><p>Confirmez votre compte PANTA STORE :</p><p><a href="${safeLink}">Confirmer mon compte</a></p><p>Si vous n'êtes pas à l'origine de cette inscription, ignorez cet e-mail.</p>`,
   });
 }
 
 function sendOrderConfirmation(user, order) {
+  const name = user.display_name || user.username || user.email;
   const lines = order.items
     .map((i) => `- ${i.name} x${i.quantity} : ${money(i.unitPrice * i.quantity)}`)
     .join('\n');
@@ -62,7 +74,7 @@ function sendOrderConfirmation(user, order) {
   return sendMail({
     to: user.email,
     subject: `Confirmation de votre commande n°${order.id}`,
-    text: `Bonjour ${user.name || user.email},\n\nVotre commande n°${order.id} est confirmée.\n\n${lines}\n\nTotal : ${money(order.total)}\n`,
+    text: `Bonjour ${name},\n\nVotre commande n°${order.id} est confirmée.\n\n${lines}\n\nTotal : ${money(order.total)}\n`,
     html:
       `<h2>Commande n°${order.id} confirmée</h2>` +
       `<table border="1" cellpadding="6" cellspacing="0" style="border-collapse:collapse">` +
@@ -91,4 +103,4 @@ function safeSend(label, promise) {
   promise.catch((err) => console.error(`[mail] échec (${label}) :`, err.message));
 }
 
-module.exports = { sendWelcomeEmail, sendOrderConfirmation, sendPasswordReset, safeSend };
+module.exports = { sendWelcomeEmail, sendConfirmationEmail, sendOrderConfirmation, sendPasswordReset, safeSend };

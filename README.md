@@ -1,0 +1,224 @@
+# PANTA STORE — Boutique en ligne distribuée
+
+Application de vente en ligne conçue comme un projet de systèmes distribués. Le dépôt réunit une interface web, une API REST Node.js/Express et un modèle PostgreSQL prévu pour fonctionner avec réplication et plusieurs instances applicatives.
+
+> **Documentation et preuves :** le [rapport complet](docs/report/rapport-projet-boutique-distribuee.pdf) est conservé dans `docs/report/`. Le [diagramme du processus](docs/figures/processus-application.png) et une sélection de [captures terminal du rapport](docs/evidence/README.md) sont également disponibles.
+
+## Sommaire
+
+- [Aperçu](#aperçu)
+- [Architecture](#architecture)
+- [Fonctionnalités](#fonctionnalités)
+- [Technologies](#technologies)
+- [Déploiement Proxmox](#déploiement-proxmox)
+- [Démarrage local](#démarrage-local)
+- [API](#api)
+- [Base de données et réplication](#base-de-données-et-réplication)
+- [Vérifications](#vérifications)
+- [Documentation et preuves](#documentation-et-preuves)
+- [Structure du dépôt](#structure-du-dépôt)
+- [Sécurité et limites connues](#sécurité-et-limites-connues)
+
+## Aperçu
+
+PANTA STORE propose un catalogue de produits, l’authentification des clients, un panier persistant et la création de commandes. Les prix de l’interface sont affichés en dinars algériens (DA). Le serveur reste l’autorité pour les contrôles de stock, le calcul du total et l’intégrité des commandes.
+
+## Architecture
+
+Le parcours d’une requête illustré ci-dessous couvre l’authentification, la consultation du catalogue, l’ajout au panier et la création transactionnelle d’une commande.
+
+![Diagramme du processus de l’application](docs/figures/processus-application.png)
+
+En déploiement distribué, le navigateur accède à un répartiteur de charge, qui transmet les requêtes à une instance applicative disponible. Les serveurs applicatifs communiquent avec PostgreSQL; le primaire reçoit les écritures et peut répliquer ses données vers un serveur secondaire.
+
+| Couche | Composants | Responsabilité |
+| --- | --- | --- |
+| Interface | HTML, CSS, JavaScript servi statiquement | Affichage du catalogue et des parcours client |
+| Application | Node.js, Express, une ou plusieurs instances | API REST, authentification, règles métier et transactions |
+| Données | PostgreSQL primaire et réplica | Persistance, cohérence et réplication |
+| Entrée du déploiement | HAProxy sur l’hôte Proxmox | Routage vers les instances applicatives et vérifications de santé |
+| Interface statique | Nginx | Sert les fichiers HTML, CSS et JavaScript |
+
+## Fonctionnalités
+
+- Inscription avec confirmation par e-mail, connexion JWT et réinitialisation du mot de passe.
+- Catalogue public avec prix, stock, catégories, tags et URL d’image.
+- Panier persistant par utilisateur.
+- Création de commande transactionnelle avec contrôle atomique du stock et clé d’idempotence.
+- Vérification de santé de l’API et en-tête `X-Served-By` pour identifier l’instance qui répond.
+- Scripts de cohérence des commandes et d’administration de la réplication PostgreSQL.
+
+## Technologies
+
+- **Interface :** HTML, CSS et JavaScript.
+- **Serveur :** Node.js 18+, Express 4.
+- **Base de données :** PostgreSQL (le schéma du dépôt cible PostgreSQL 15/16).
+- **Sécurité et accès aux données :** bcryptjs, JWT, Helmet, CORS et requêtes PostgreSQL paramétrées.
+- **Courriel :** Nodemailer; un serveur SMTP peut être configuré pour les courriels de confirmation.
+- **Déploiement :** Proxmox/LXC, processus Linux natifs, HAProxy et Nginx pour les fichiers statiques.
+
+## Déploiement Proxmox
+
+L’environnement décrit par le projet utilise des conteneurs système LXC administrés par Proxmox, et non des conteneurs Docker. Les Dockerfiles inutilisés ont donc été retirés du dépôt.
+
+| Nœud | Rôle |
+| --- | --- |
+| Hôte Proxmox | HAProxy et routage des requêtes |
+| CT100 | PostgreSQL primaire |
+| CT101 | Réplica PostgreSQL |
+| CT102 | Instance applicative `s1` |
+| CT103 | Instance applicative `s2` |
+
+Les instances Node.js s’exécutent sur les serveurs applicatifs; PostgreSQL assure la réplication entre ses nœuds. HAProxy vérifie `/health` et répartit les requêtes. Nginx sert l’interface statique et les fichiers de `product-images/`; adaptez l’`alias` correspondant dans `frontend/nginx.conf` au chemin réel sur le serveur.
+
+Le dépôt contient les instructions et scripts de réplication, mais pas une configuration HAProxy ou une orchestration Proxmox prête à déployer. Consultez [replication_setup.md](replication_setup.md) et le [rapport du projet](docs/report/rapport-projet-boutique-distribuee.pdf), puis adaptez les adresses, versions et services à votre infrastructure.
+
+## Démarrage local
+
+### Prérequis
+
+- Node.js 18 ou ultérieur et npm.
+- PostgreSQL accessible depuis la machine.
+- `psql` pour créer la base et appliquer le schéma.
+
+### 1. Installer les dépendances
+
+Depuis la racine du dépôt :
+
+```bash
+npm ci
+```
+
+### 2. Créer une base de données
+
+Créez un utilisateur PostgreSQL et une base dédiée avec les outils de votre installation. Pour initialiser la base avec un catalogue de démonstration et ses images :
+
+```bash
+psql -U shop_app -d shop -f sql/schema.sql
+```
+
+`schema.sql` crée le schéma sans catalogue d’exemple. Après l’initialisation, exécutez le seed complémentaire pour ajouter les produits de Nawel et leurs images :
+
+```bash
+psql -U shop_app -d shop -f sql/seed_products.sql
+```
+
+Pour une base existante issue de l’ancien schéma de l’application, sauvegardez-la, puis appliquez une seule fois la migration transactionnelle :
+
+```bash
+psql -U shop_app -d shop -f migrations/20261206_nawel_schema.sql
+```
+
+Les détails sont dans [README_DB.md](README_DB.md).
+
+### 3. Configurer l’API
+
+Copiez `.env.example` vers `.env` (`Copy-Item .env.example .env` dans PowerShell), puis adaptez au minimum les paramètres de PostgreSQL, le nom de la base et le secret JWT. Pour une instance PostgreSQL locale, `DB_HOSTS` doit inclure son adresse, par exemple `localhost:5432`. Utilisez un secret JWT aléatoire et gardez le fichier `.env` hors du contrôle de version.
+
+Pour le développement sans serveur de messagerie, laissez `SMTP_HOST` vide; les messages seront simulés dans la console. L’URL `APP_URL` doit correspondre à l’adresse de l’interface pour que les liens de confirmation fonctionnent.
+
+### 4. Démarrer l’API et l’interface
+
+Dans un terminal, démarrez l’API :
+
+```bash
+npm start
+```
+
+L’API écoute par défaut sur `http://localhost:3000`. Dans un deuxième terminal, servez les fichiers statiques de l’interface. Par exemple avec Python :
+
+```bash
+python -m http.server 5501 --directory frontend/public
+```
+
+Ouvrez ensuite `http://localhost:5501`. En développement local, l’interface appelle l’API à `http://localhost:3000`, qui sert aussi les fichiers du dossier `product-images/`.
+
+Vérifiez que l’API répond :
+
+```powershell
+Invoke-RestMethod http://localhost:3000/health
+Invoke-RestMethod http://localhost:3000/api/products
+```
+
+La configuration Nginx de l’interface est définie dans `frontend/nginx.conf`. Activez et adaptez le proxy `/api` à l’adresse du backend, puis remplacez le chemin de l’`alias` `/product-images/` par l’emplacement réel des images sur Proxmox.
+
+## API
+
+Les routes protégées nécessitent `Authorization: Bearer <JWT>`.
+
+| Méthode | Route | Accès | Description |
+| --- | --- | --- | --- |
+| `GET` | `/health` | Public | Santé de l’instance et accès à la base |
+| `POST` | `/api/auth/register` | Public | Créer un compte et demander sa confirmation |
+| `POST` | `/api/auth/confirm` | Public | Confirmer le compte depuis le jeton reçu par e-mail |
+| `POST` | `/api/auth/login` | Public | Ouvrir une session et obtenir un JWT |
+| `GET` | `/api/auth/me` | JWT | Lire le profil courant |
+| `POST` | `/api/auth/forgot-password` | Public | Demander un lien de réinitialisation |
+| `POST` | `/api/auth/reset-password` | Public | Définir un nouveau mot de passe |
+| `GET` | `/api/products` | Public | Lister le catalogue |
+| `GET` | `/api/products/:id` | Public | Lire un produit |
+| `GET`, `PUT` | `/api/cart`, `/api/cart/items` | JWT | Lire le panier et définir une quantité |
+| `DELETE` | `/api/cart/items/:productId`, `/api/cart` | JWT | Retirer un article ou vider le panier |
+| `POST` | `/api/orders` | JWT | Créer une commande avec un `Idempotency-Key` au format UUID |
+| `GET` | `/api/orders`, `/api/orders/:id` | JWT | Consulter ses commandes |
+
+## Base de données et réplication
+
+Le schéma principal est dans `schema.sql`; `sql/schema.sql` fournit un catalogue informatique d’exemple avec ses images. Le script `sql/seed_products.sql`, à exécuter après le schéma, ajoute également le catalogue complémentaire et ses catégories. Les fichiers d’images correspondants sont dans `product-images/`.
+
+Les tables couvrent les utilisateurs, catégories, produits, paniers et commandes. Les contraintes PostgreSQL complètent les validations de l’API.
+
+Les instructions de réplication en flux se trouvent dans [replication_setup.md](replication_setup.md). Les scripts [promote.sh](promote.sh) et [demote.sh](demote.sh) documentent la promotion du réplica et la resynchronisation de l’ancien primaire. Ils sont destinés à un environnement PostgreSQL Linux : vérifiez et remplacez les paramètres d’hôte, de version et d’identifiants avant toute exécution.
+
+## Vérifications
+
+Après configuration de `.env` et de la base, vérifiez l’intégrité des données :
+
+```bash
+npm run check
+```
+
+Le script `scripts/check-consistency.js` signale notamment les stocks négatifs, les totaux de commandes incohérents, les commandes sans ligne et les doublons de clés d’idempotence.
+
+Le rapport contient également des captures de la réplication, de la répartition des requêtes et de la panne d’une instance applicative. Le tableau récapitulatif des mesures de performance du rapport reste à compléter; les captures ne fournissent pas de mesures de durée ni de test de concurrence reproductible. Voir [l’index des preuves](docs/evidence/README.md).
+
+## Documentation et preuves
+
+- [Rapport du projet (PDF)](docs/report/rapport-projet-boutique-distribuee.pdf) — rapport complet et annexes.
+- [Diagramme du processus applicatif](docs/figures/processus-application.png).
+- [Captures terminal sélectionnées et légendées](docs/evidence/README.md).
+- [Guide de réplication PostgreSQL](replication_setup.md).
+- [Guide du schéma et de la migration](README_DB.md).
+
+## Structure du dépôt
+
+```text
+.
+├── docs/
+│   ├── evidence/terminal/   # Captures de tests extraites du rapport
+│   ├── figures/             # Diagrammes du processus
+│   └── report/              # Rapport PDF du projet
+├── frontend/
+│   ├── public/              # Interface statique
+│   └── nginx.conf
+├── migrations/              # Migrations PostgreSQL
+├── product-images/          # Images du catalogue
+├── scripts/                 # Vérification de cohérence et tests
+├── sql/                     # Schéma, catalogue et seed complémentaire
+│   ├── schema.sql
+│   └── seed_products.sql
+├── src/
+│   ├── routes/              # Routes REST
+│   └── server.js            # Point d’entrée Express
+├── schema.sql
+├── promote.sh
+└── demote.sh
+```
+
+## Sécurité et limites connues
+
+- Ne publiez jamais de fichier `.env`, de vrai mot de passe, de jeton ou de clé privée.
+- Le PDF original est conservé tel que fourni et contient des identifiants de démonstration dans certaines captures; ne réutilisez pas ces valeurs. Les captures terminal publiées séparément ont été sélectionnées pour ne pas reproduire ces lignes.
+- Aucun fichier d’orchestration complet ni configuration HAProxy prête à déployer n’est fourni dans ce dépôt. Le déploiement Proxmox décrit dans le rapport dépend de l’environnement réseau et doit être adapté et vérifié avant utilisation.
+- Les Dockerfiles ont été retirés : ils ne faisaient pas partie du déploiement Proxmox/LXC utilisé par le projet.
+- Les captures sont des preuves historiques issues du rapport fourni, pas le résultat d’une nouvelle exécution dans l’environnement local.

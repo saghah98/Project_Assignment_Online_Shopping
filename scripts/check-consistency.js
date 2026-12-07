@@ -12,26 +12,22 @@ async function main() {
 
   console.log('Primaire utilisé :', (await db.ping()).primary);
 
-  // 1. stock courant + quantités commandées = stock initial
+  // 1. stock remains non-negative; the new catalog schema no longer stores initial_stock.
   const stock = await db.query(
-    `SELECT p.id, p.name, p.initial_stock, p.stock, COALESCE(SUM(oi.quantity), 0)::int AS ordered
-       FROM products p
-       LEFT JOIN order_items oi ON oi.product_id = p.id
-       LEFT JOIN orders o ON o.id = oi.order_id AND o.status = 'CONFIRMED'
-      GROUP BY p.id ORDER BY p.id`
+    `SELECT id, name, stock FROM products WHERE stock < 0 ORDER BY id`
   );
-  console.log('\n[1] Stock : initial = restant + commandé');
+  console.log('\n[1] Stocks négatifs');
   for (const r of stock.rows) {
-    const ok = r.stock >= 0 && r.stock + r.ordered === r.initial_stock;
-    console.log(`  ${ok ? '✓' : '✗'} #${r.id} ${r.name}: initial=${r.initial_stock} restant=${r.stock} commandé=${r.ordered}`);
-    if (!ok) failures += 1;
+    fail(`#${r.id} ${r.name}: stock=${r.stock}`);
   }
+  if (stock.rowCount === 0) console.log('  ✓ aucun');
 
   // 2. total de chaque commande = somme de ses lignes
   const totals = await db.query(
-    `SELECT o.id, o.total::float8 AS total, COALESCE(SUM(oi.quantity * oi.unit_price), 0)::float8 AS lines
+    `SELECT o.id, o.total_price::float8 AS total,
+            COALESCE(SUM(oi.quantity * oi.unit_price), 0)::float8 AS lines
        FROM orders o LEFT JOIN order_items oi ON oi.order_id = o.id
-      GROUP BY o.id HAVING ABS(o.total - COALESCE(SUM(oi.quantity * oi.unit_price), 0)) > 0.001`
+      GROUP BY o.id HAVING ABS(o.total_price - COALESCE(SUM(oi.quantity * oi.unit_price), 0)) > 0.001`
   );
   console.log('\n[2] Totaux des commandes');
   if (totals.rowCount === 0) console.log('  ✓ tous les totaux correspondent aux lignes');
@@ -39,7 +35,7 @@ async function main() {
 
   // 3. aucune commande vide
   const empty = await db.query(
-    `SELECT o.id FROM orders o LEFT JOIN order_items oi ON oi.order_id = o.id WHERE oi.id IS NULL`
+    `SELECT o.id FROM orders o LEFT JOIN order_items oi ON oi.order_id = o.id WHERE oi.order_id IS NULL`
   );
   console.log('\n[3] Commandes sans ligne');
   if (empty.rowCount === 0) console.log('  ✓ aucune');
@@ -47,7 +43,10 @@ async function main() {
 
   // 4. aucun doublon de clé d'idempotence (garanti par UNIQUE, vérifié quand même)
   const dup = await db.query(
-    'SELECT idempotency_key, COUNT(*)::int AS n FROM orders GROUP BY idempotency_key HAVING COUNT(*) > 1'
+    `SELECT user_id, idempotency_key, COUNT(*)::int AS n
+       FROM orders
+      GROUP BY user_id, idempotency_key
+     HAVING COUNT(*) > 1`
   );
   console.log("\n[4] Doublons de clé d'idempotence");
   if (dup.rowCount === 0) console.log('  ✓ aucun doublon');

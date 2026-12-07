@@ -13,12 +13,12 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 async function fetchOrders(userId, orderId = null) {
   const params = orderId ? [userId, orderId] : [userId];
   const { rows } = await db.query(
-    `SELECT o.id, o.total::float8 AS total, o.status, o.created_at AS "createdAt",
+    `SELECT o.id, o.total_price::float8 AS total, o.status, o.created_at AS "createdAt",
             COALESCE(
               json_agg(json_build_object(
                 'productId', oi.product_id, 'name', p.name,
                 'quantity', oi.quantity, 'unitPrice', oi.unit_price::float8
-              ) ORDER BY oi.id) FILTER (WHERE oi.id IS NOT NULL),
+              ) ORDER BY oi.product_id) FILTER (WHERE oi.product_id IS NOT NULL),
               '[]'
             ) AS items
        FROM orders o
@@ -55,26 +55,31 @@ router.post(
 
     const { orderId, duplicate } = await db.withTransaction(async (client) => {
       const inserted = await client.query(
-        `INSERT INTO orders (user_id, idempotency_key, total, status)
-         VALUES ($1, $2, 0, 'CONFIRMED')
-         ON CONFLICT (idempotency_key) DO NOTHING
+        `INSERT INTO orders (user_id, idempotency_key, total_price, status)
+         VALUES ($1, $2, 0, 'placed')
+         ON CONFLICT (user_id, idempotency_key) DO NOTHING
          RETURNING id`,
         [userId, key]
       );
 
       // Clé déjà vue : on renvoie la commande existante, sans rien refaire
       if (inserted.rowCount === 0) {
-        const existing = await client.query('SELECT id, user_id FROM orders WHERE idempotency_key = $1', [key]);
-        if (existing.rows[0].user_id !== userId) {
-          throw new HttpError(409, "Cette clé d'idempotence est déjà utilisée");
-        }
+        const existing = await client.query(
+          'SELECT id FROM orders WHERE user_id = $1 AND idempotency_key = $2',
+          [userId, key]
+        );
+        if (!existing.rows[0]) throw new HttpError(409, "Cette clé d'idempotence est déjà utilisée");
         return { orderId: existing.rows[0].id, duplicate: true };
       }
       const id = inserted.rows[0].id;
 
       // Tri par produit : ordre de verrouillage identique partout => pas de deadlock
       const cart = await client.query(
-        'SELECT product_id, quantity FROM cart_items WHERE user_id = $1 ORDER BY product_id',
+        `SELECT ci.product_id, ci.quantity
+           FROM carts c
+           JOIN cart_items ci ON ci.cart_id = c.id
+          WHERE c.user_id = $1
+          ORDER BY ci.product_id`,
         [userId]
       );
       if (cart.rowCount === 0) throw new HttpError(400, 'Le panier est vide');
@@ -104,8 +109,11 @@ router.post(
         );
       }
 
-      await client.query('UPDATE orders SET total = $2 WHERE id = $1', [id, (totalCents / 100).toFixed(2)]);
-      await client.query('DELETE FROM cart_items WHERE user_id = $1', [userId]);
+      await client.query('UPDATE orders SET total_price = $2 WHERE id = $1', [id, (totalCents / 100).toFixed(2)]);
+      await client.query(
+        'DELETE FROM cart_items WHERE cart_id = (SELECT id FROM carts WHERE user_id = $1)',
+        [userId]
+      );
       return { orderId: id, duplicate: false };
     });
 
@@ -113,7 +121,10 @@ router.post(
 
     // E-mail uniquement pour une nouvelle commande, jamais bloquant
     if (!duplicate) {
-      const { rows } = await db.query('SELECT email, name FROM users WHERE id = $1', [userId]);
+      const { rows } = await db.query(
+        'SELECT email, username, display_name FROM users WHERE id = $1',
+        [userId]
+      );
       if (rows[0]) mailer.safeSend('order', mailer.sendOrderConfirmation(rows[0], order));
     }
 

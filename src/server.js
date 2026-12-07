@@ -1,6 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
+const path = require('path');
 
 const cfg = require('./config');
 const db = require('./db');
@@ -18,6 +19,7 @@ app.use((req, res, next) => {
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 app.use(cors({ origin: cfg.corsOrigin, exposedHeaders: ['X-Served-By'] }));
 app.use(express.json({ limit: '100kb' }));
+app.use('/product-images', express.static(path.join(__dirname, '..', 'product-images')));
 
 // Journal minimal : instance, méthode, URL, statut, durée
 app.use((req, res, next) => {

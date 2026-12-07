@@ -53,9 +53,9 @@ JOIN categories c ON c.name = seed.category_name
 ON CONFLICT (category_id, name) DO NOTHING;
 
 INSERT INTO products (
-    subcategory_id, name, description, price, stock, initial_stock, image_url
+    subcategory_id, name, description, price, stock, image_url
 )
-SELECT s.id, seed.name, seed.description, seed.price, seed.stock, seed.stock, seed.image_url
+SELECT s.id, seed.name, seed.description, seed.price, seed.stock, seed.image_url
 FROM (
     VALUES
         ('Beauté', 'Soins du visage', 'Crème hydratante', 'Hydratation quotidienne pour tous les types de peau.', 18.90::NUMERIC(10,2), 30, '/product-images/pexels-madalina-enache-1540051428-27393249.jpg'),
@@ -70,26 +70,33 @@ FROM (
 ) AS seed(category_name, subcategory_name, name, description, price, stock, image_url)
 JOIN categories c ON c.name = seed.category_name
 JOIN subcategories s ON s.category_id = c.id AND s.name = seed.subcategory_name
-ON CONFLICT (subcategory_id, name) DO UPDATE
-SET description = EXCLUDED.description,
-    price = EXCLUDED.price,
-    image_url = EXCLUDED.image_url;
+WHERE NOT EXISTS (
+   SELECT 1
+     FROM products p
+    WHERE p.subcategory_id = s.id
+      AND p.name = seed.name
+);
 
 UPDATE products p
 SET image_url = COALESCE(p.image_url, seed.image_url)
 FROM (
     VALUES
-        ('Clavier mécanique', '/product-images/clavier-mecanique.jpg'),
-        ('Souris sans fil', '/product-images/souris-sans-fil.jpg'),
-        ('Écran 24 pouces', '/product-images/ecran-24-pouces.jpg'),
-        ('Casque audio', '/product-images/casque-audio.jpg'),
-        ('Webcam HD', '/product-images/webcam-hd.webp'),
-        ('Disque SSD 512 Go', '/product-images/disque-ssd-512-go.jpg'),
-        ('Clé USB 64 Go', '/product-images/cle-usb-64-go.jpg')
+       ('Clavier mécanique', '/product-images/clavier-mecanique.jpg'),
+       ('Clavier mécanique AZERTY', '/product-images/clavier-mecanique.jpg'),
+       ('Souris sans fil', '/product-images/souris-sans-fil.jpg'),
+       ('Écran 24 pouces', '/product-images/ecran-24-pouces.jpg'),
+       ('Casque audio', '/product-images/casque-audio.jpg'),
+       ('Casque audio Bluetooth', '/product-images/casque-audio.jpg'),
+       ('Webcam HD', '/product-images/webcam-hd.webp'),
+       ('Disque SSD 512 Go', '/product-images/disque-ssd-512-go.jpg'),
+       ('Clé USB 64 Go', '/product-images/cle-usb-64-go.jpg'),
+       ('Veste légère', '/product-images/veste-legere.jpg'),
+       ('Jean coupe droite', '/product-images/jean-coupe-droite.jpg'),
+       ('T-shirt coton bio', '/product-images/t-shirt-coton-bio.webp'),
+       ('Crème hydratante', '/product-images/cream-hydratante.webp'),
+       ('Sérum vitamine C', '/product-images/serum-vitamine-c.webp'),
+       ('Rouge à lèvres satiné', '/product-images/rouge-a-levres.webp')
 ) AS seed(name, image_url)
-JOIN subcategories s ON s.name = 'Accessoires informatiques'
-JOIN categories c ON c.id = s.category_id AND c.name = 'Informatique'
-WHERE p.subcategory_id = s.id
-  AND p.name = seed.name;
+WHERE p.name = seed.name;
 
 COMMIT;

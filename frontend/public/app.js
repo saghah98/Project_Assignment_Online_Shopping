@@ -1,7 +1,9 @@
 // Changez cette constante selon l'environnement:
 // Live Server: 'http://localhost:3000'
 // Meme origine derriere le load balancer: ''
-const API_BASE = 'http://localhost:3000';
+const API_BASE = ['localhost', '127.0.0.1'].includes(location.hostname)
+  ? 'http://localhost:3000'
+  : '';
 
 const TOKEN_KEY = 'shop.jwt';
 const USER_KEY = 'shop.user';
@@ -169,10 +171,17 @@ async function register(event) {
   event.preventDefault();
   const button = event.submitter;
   setLoading(button, true, 'Création...');
+  document.querySelector('#register-success').classList.add('hidden');
   const data = Object.fromEntries(new FormData(event.currentTarget));
   try {
     const payload = await api('/api/auth/register', { method: 'POST', body: JSON.stringify(data) });
-    saveAuth(payload);
+    if (payload.requiresConfirmation) {
+      document.querySelector('#register-success').textContent = payload.message;
+      document.querySelector('#register-success').classList.remove('hidden');
+      event.currentTarget.reset();
+    } else {
+      saveAuth(payload);
+    }
   } catch (error) {
     document.querySelector('#register-error').textContent = error.message === 'NETWORK'
       ? 'Connexion au serveur impossible. Vérifiez votre réseau puis réessayez.'
@@ -201,10 +210,16 @@ function renderProducts() {
   const grid = document.querySelector('#products-grid');
   const search = document.querySelector('#product-search').value.trim().toLocaleLowerCase('fr');
   const category = document.querySelector('#category-filter').value;
-  const products = state.products.filter((product) =>
-    product.name.toLocaleLowerCase('fr').includes(search)
-      && (category === 'all' || product.category === category)
-  );
+  const products = state.products.filter((product) => {
+    const searchableText = [
+      product.name,
+      product.category,
+      product.subcategory,
+      ...(Array.isArray(product.tags) ? product.tags : [])
+    ].filter(Boolean).join(' ').toLocaleLowerCase('fr');
+    return searchableText.includes(search)
+      && (category === 'all' || product.category === category);
+  });
   document.querySelector('#product-count').textContent =
     `${products.length} produit${products.length === 1 ? '' : 's'}`;
   if (!products.length) {
@@ -220,19 +235,24 @@ function renderProducts() {
     const stockLabel = product.stock === 0 ? 'Rupture de stock'
       : product.stock <= 3 ? `Stock faible (${product.stock})`
         : `En stock (${product.stock})`;
-    const image = product.imageUrl
-      ? `<img class="product-photo" src="${escapeHtml(product.imageUrl)}" alt="${escapeHtml(product.name)}" loading="lazy">`
+    const imageUrl = safeProductImageUrl(product.imageUrl);
+    const taxonomy = [product.category, product.subcategory].filter(Boolean).map(escapeHtml).join(' · ');
+    const tags = Array.isArray(product.tags)
+      ? product.tags.map((tag) => `<span class="product-tag">${escapeHtml(tag)}</span>`).join('')
       : '';
     return `
     <article class="product-card card ${product.stock === 0 ? 'is-unavailable' : ''}">
-      <div class="product-visual">
-        <span class="product-visual-icon ${product.imageUrl ? 'hidden' : ''}" aria-hidden="true">${productIcon(product.name)}</span>
-        ${image}
+      <div class="product-visual${imageUrl ? ' has-image' : ''}">
+        ${imageUrl
+          ? `<img class="product-image" src="${escapeHtml(imageUrl)}" alt="" loading="lazy" data-fallback-icon="${productIcon(product.name)}">`
+          : `<span class="product-visual-icon" aria-hidden="true">${productIcon(product.name)}</span>`}
         <span class="badge ${stockClass} product-stock">${stockLabel}</span>
       </div>
       <div class="product-content">
         <span class="product-category">${escapeHtml(product.category)}</span>
         <h3>${escapeHtml(product.name)}</h3>
+        ${taxonomy ? `<div class="product-taxonomy">${taxonomy}</div>` : ''}
+        ${tags ? `<div class="product-tags">${tags}</div>` : ''}
         <p>${escapeHtml(product.description || 'Un essentiel sélectionné avec soin.')}</p>
         <div class="product-meta"><span class="price">${dinar(product.price)}</span></div>
         <div class="product-controls">
@@ -249,10 +269,14 @@ function renderProducts() {
       </div>
     </article>
   `}).join('');
-  grid.querySelectorAll('.product-photo').forEach((image) => {
+  grid.querySelectorAll('.product-image').forEach((image) => {
     image.addEventListener('error', () => {
-      image.classList.add('hidden');
-      image.parentElement.querySelector('.product-visual-icon').classList.remove('hidden');
+      const fallback = document.createElement('span');
+      fallback.className = 'product-visual-icon';
+      fallback.setAttribute('aria-hidden', 'true');
+      fallback.textContent = image.dataset.fallbackIcon;
+      image.closest('.product-visual').classList.remove('has-image');
+      image.replaceWith(fallback);
     }, { once: true });
   });
   grid.querySelectorAll('.add-cart').forEach((button) => {
@@ -279,6 +303,33 @@ function productIcon(name) {
   ];
   const match = icons.find(([pattern]) => pattern.test(name));
   return match ? match[1] : '✦';
+}
+
+function safeProductImageUrl(value) {
+  const imageUrl = String(value || '').trim();
+  if (!imageUrl) return '';
+  try {
+    const url = new URL(imageUrl, API_BASE || window.location.origin);
+    return ['http:', 'https:'].includes(url.protocol) ? url.href : '';
+  } catch (_) {
+    return '';
+  }
+}
+
+async function confirmAccount(token) {
+  try {
+    const payload = await api('/api/auth/confirm', {
+      method: 'POST',
+      body: JSON.stringify({ token })
+    });
+    history.replaceState(null, '', location.pathname);
+    saveAuth(payload);
+    showToast('Votre adresse e-mail est confirmée.');
+  } catch (error) {
+    history.replaceState(null, '', location.pathname);
+    setAuthMode('register');
+    showAlert(error.message || 'Impossible de confirmer le compte.');
+  }
 }
 
 function setProductQuantity(productId, quantity, stock) {
@@ -522,6 +573,7 @@ function setAuthMode(mode) {
   document.querySelector('#auth-description').textContent = registering
     ? 'Inscrivez-vous pour commencer vos achats en toute sérénité.'
     : 'Connectez-vous pour retrouver votre panier et vos commandes.';
+  document.querySelector('#register-success').classList.add('hidden');
 }
 
 document.querySelector('#login-tab').addEventListener('click', () => setAuthMode('login'));
@@ -573,7 +625,10 @@ document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') document.querySelector('#confirmation-modal').classList.add('hidden');
 });
 
-if (state.token) {
+const confirmationToken = new URLSearchParams(location.search).get('confirm');
+if (confirmationToken) {
+  confirmAccount(confirmationToken);
+} else if (state.token) {
   document.querySelector('#auth-section').classList.add('hidden');
   document.querySelector('#app-section').classList.remove('hidden');
   document.querySelector('#main-nav').classList.remove('hidden');
