@@ -18,6 +18,7 @@ Application de vente en ligne conçue comme un projet de systèmes distribués. 
 - [Base de données et réplication](#base-de-données-et-réplication)
 - [Vérifications](#vérifications)
 - [Résultats et objectifs atteints](#résultats-et-objectifs-atteints)
+- [Captures de l’application](#captures-de-lapplication)
 - [Compétences et perspectives professionnelles](#compétences-et-perspectives-professionnelles)
 - [Encadrement et remerciements](#encadrement-et-remerciements)
 - [Documentation et preuves](#documentation-et-preuves)
@@ -243,6 +244,16 @@ Pour les légendes détaillées et les limites des preuves, consultez [l’index
 
 L’énoncé demande également un arrêt du primaire PostgreSQL, une bascule, puis des vérifications de lecture/écriture et de durabilité. Les captures affichées ici montrent la réplication en streaming, mais ne documentent pas ce scénario de panne du primaire; il reste à produire une preuve de test avant de conclure à une haute disponibilité complète de la base.
 
+## Captures de l’application
+
+Ces captures présentent les principaux parcours de l’interface, exécutée localement depuis la branche `main` : consultation du catalogue, vérification du panier et suivi des commandes et du stock.
+
+| Écran | Capture |
+| --- | --- |
+| Catalogue et prix en DA | ![Catalogue PANTA STORE avec les produits, leur stock et les prix en dinars algériens](docs/screenshots/catalogue.png) |
+| Panier et récapitulatif | ![Panier PANTA STORE avec les quantités et le total estimé](docs/screenshots/panier.png) |
+| Historique des commandes et audit du stock | ![Historique des commandes et état du stock dans PANTA STORE](docs/screenshots/commandes-stock.png) |
+
 ## Compétences et perspectives professionnelles
 
 À l’issue du projet, chaque membre devrait pouvoir expliquer le chemin d’une requête entre les trois tiers, justifier le rôle du répartiteur et de la réplication, et distinguer une réplication active d’une procédure de failover. Il devrait également savoir :
@@ -276,7 +287,8 @@ Nous remercions le **Pr Othmane Friha** pour la conception de l’énoncé et l�
 ├── docs/
 │   ├── evidence/terminal/   # Captures de tests extraites du rapport
 │   ├── figures/             # Schémas d’architecture et de processus
-│   └── report/              # Rapport PDF du projet
+│   ├── report/              # Rapport PDF du projet
+│   └── screenshots/         # Captures de l’interface de la boutique
 ├── frontend/
 │   ├── public/              # Interface statique
 │   └── nginx.conf
