@@ -258,7 +258,7 @@ Ces acquis constituent une base pour des parcours en administration systèmes/r�
 
 ## Encadrement et remerciements
 
-Nous remercions le professeur **Othmane Friha** pour l’énoncé et les objectifs d’architecture distribuée. Selon la biographie communiquée pour le cours, il a obtenu ses diplômes en informatique (B.Sc. en 2016, M.Sc. en 2018 et Ph.D. en 2024) à l’Université Badji-Mokhtar d’Annaba. Ses travaux portent notamment sur la cybersécurité, la sécurité de l’IA et des réseaux, l’IoT et la cryptographie appliquée; la biographie signale aussi sa deuxième sélection consécutive dans la liste Stanford/Elsevier des 2 % de scientifiques (édition 2026, impact annuel). Nous remercions **Madame Lyna Ouriachi**, chargée de TP, pour l’accompagnement pratique. Le rappel que les réussites reposent sur le travail collectif correspond à l’organisation de ce projet en quatre couches complémentaires.
+Nous remercions le **Pr Othmane Friha** pour la conception de l’énoncé et l’orientation des objectifs d’architecture distribuée, ainsi que **Mme Lyna Ouriachi**, chargée de TP, pour son accompagnement pratique tout au long de la réalisation du projet. L’organisation de ce travail en quatre couches complémentaires reflète également l’importance de la structuration et du travail collectif dans la conception d’un système distribué.
 
 ## Documentation et preuves
 
