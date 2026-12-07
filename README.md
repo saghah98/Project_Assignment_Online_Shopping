@@ -8,6 +8,8 @@ Application de vente en ligne conçue comme un projet de systèmes distribués. 
 
 - [Aperçu](#aperçu)
 - [Architecture](#architecture)
+- [Énoncé et critères de réussite](#énoncé-et-critères-de-réussite)
+- [Répartition des tâches](#répartition-des-tâches)
 - [Fonctionnalités](#fonctionnalités)
 - [Technologies](#technologies)
 - [Déploiement Proxmox](#déploiement-proxmox)
@@ -16,6 +18,8 @@ Application de vente en ligne conçue comme un projet de systèmes distribués. 
 - [Base de données et réplication](#base-de-données-et-réplication)
 - [Vérifications](#vérifications)
 - [Résultats et objectifs atteints](#résultats-et-objectifs-atteints)
+- [Compétences et perspectives professionnelles](#compétences-et-perspectives-professionnelles)
+- [Encadrement et remerciements](#encadrement-et-remerciements)
 - [Documentation et preuves](#documentation-et-preuves)
 - [Structure du dépôt](#structure-du-dépôt)
 - [Sécurité et limites connues](#sécurité-et-limites-connues)
@@ -39,6 +43,34 @@ Le navigateur charge l’interface via Nginx. Les requêtes API sont transmises 
 | Données | PostgreSQL primaire et réplica | Persistance, cohérence et réplication |
 | Entrée du déploiement | HAProxy sur l’hôte Proxmox | Routage vers les instances applicatives et vérifications de santé |
 | Interface statique | Nginx | Sert les fichiers HTML, CSS et JavaScript |
+
+## Énoncé et critères de réussite
+
+L’énoncé du module *Systems & Network Administration* demande de concevoir une plateforme d’achat multi-couches qui reste disponible malgré la panne d’un composant et préserve la cohérence des commandes et des stocks. Il ne s’agit donc pas seulement de construire une boutique, mais de déployer, tester et expliquer une architecture distribuée.
+
+| Exigence de l’énoncé | Ce qui doit être conçu ou démontré |
+| --- | --- |
+| Frontend (tier 1) | Interface sans état de session côté serveur frontal; authentification, catalogue, panier et consultation des commandes avec le stock restant. |
+| Équilibrage et disponibilité | Répartir les requêtes vers plusieurs instances applicatives, vérifier leur santé et isoler une instance indisponible. |
+| Serveurs applicatifs (tier 2) | Traiter les règles métier côté serveur; empêcher le stock négatif et les doublons, calculer les totaux et permettre plusieurs instances stateless. |
+| Données (tier 3) | Déployer PostgreSQL avec réplication; définir une procédure de bascule et préserver les commandes et stocks. |
+| Scénarios de test | Simuler la panne d’une instance applicative, celle du primaire PostgreSQL, vérifier la répartition normale et contrôler la cohérence/durabilité des commandes et stocks avant et après bascule. |
+| Livrables | Code, configurations et scripts; rapport avec topologie, choix justifiés, résultats et analyse; démonstration en mode normal et dégradé. |
+
+L’évaluation porte aussi sur la qualité de l’architecture, l’efficacité du failover, la rigueur du rapport et la capacité du groupe à expliquer ses choix. Le document de répartition des tâches mentionne un réseau Docker/Compose; le déploiement retenu dans ce dépôt est Proxmox/LXC. Cette différence est un choix d’implémentation à expliquer et à vérifier, pas une raison d’omettre les tests de réseau, de santé et de bascule.
+
+## Répartition des tâches
+
+La page 3 du rapport répartit le travail en quatre rôles. Le document ne nomme pas les personnes; la correspondance ci-dessous associe ces rôles aux membres et aux branches du groupe.
+
+| Rôle | Membre et branche | Responsabilités et vérifications |
+| --- | --- | --- |
+| Personne 1 — réseau et équilibrage | **Manseur Adel** (`adel`) | Configurer HAProxy/Nginx en round-robin, définir les health checks et la topologie réseau; réaliser le test 1 (panne applicative) et le test 3 (répartition normale). |
+| Personne 2 — frontend (tier 1) | **Mahrane Maria Sarah** (`sarah`) | Réaliser l’interface stateless (connexion, catalogue, panier, confirmation, commandes et stock), appeler l’API via le répartiteur, afficher les erreurs et préparer le scénario/vidéo de démonstration. |
+| Personne 3 — serveurs applicatifs (tier 2) | **Bensaid Mouncef Farid** (`farid`) | Développer l’API et ses règles métier; protéger stock et commandes, calculer les totaux, gérer l’idempotence, permettre plusieurs instances et la reconnexion après failover; réaliser le test 4 de cohérence/durabilité. |
+| Personne 4 — base et failover (tier 3) | **Lamani Nawel** (`nawel`) | Définir le schéma et les données de test, configurer PostgreSQL primaire/réplica, documenter les scripts de bascule et réaliser le test 2 de panne du primaire. |
+
+Le rapport, les choix de configuration et la démonstration sont un travail commun : chacun documente sa couche et analyse les résultats de ses tests; la topologie et l’assemblage du rapport sont coordonnés par la personne 1.
 
 ## Fonctionnalités
 
@@ -208,6 +240,25 @@ Les captures suivantes, extraites du [rapport PDF](docs/report/rapport-projet-bo
 ![Résultat du retrait et du retour de l’instance s1](docs/evidence/terminal/app-failure-recovery-s1.pdf-page-17.png)
 
 Pour les légendes détaillées et les limites des preuves, consultez [l’index des captures](docs/evidence/README.md). Le rapport ne fournit pas de mesures de latence ni de test de concurrence reproductible.
+
+L’énoncé demande également un arrêt du primaire PostgreSQL, une bascule, puis des vérifications de lecture/écriture et de durabilité. Les captures affichées ici montrent la réplication en streaming, mais ne documentent pas ce scénario de panne du primaire; il reste à produire une preuve de test avant de conclure à une haute disponibilité complète de la base.
+
+## Compétences et perspectives professionnelles
+
+À l’issue du projet, chaque membre devrait pouvoir expliquer le chemin d’une requête entre les trois tiers, justifier le rôle du répartiteur et de la réplication, et distinguer une réplication active d’une procédure de failover. Il devrait également savoir :
+
+- concevoir une API stateless et des transactions qui protègent l’intégrité du stock et des commandes;
+- diagnostiquer une indisponibilité en suivant les health checks, les réponses HTTP et les journaux des instances;
+- préparer des tests en fonctionnement normal et dégradé, conserver les preuves et analyser honnêtement les limites observées;
+- collaborer via des interfaces claires entre couches, des branches de travail, une documentation partagée et une démonstration reproductible.
+
+Pour rapprocher le projet des pratiques du marché, les prochaines étapes sont de réaliser le test de panne du primaire avec vérification des données avant/après, mesurer les temps de reprise et les pertes éventuelles, automatiser le déploiement et les tests, puis ajouter supervision (journaux, métriques, alertes), sauvegarde/restauration et gestion sûre des secrets. Le durcissement TLS, les contrôles d’accès et les tests de sécurité doivent accompagner ces évolutions.
+
+Ces acquis constituent une base pour des parcours en administration systèmes/réseaux, développement backend, bases de données, DevOps/SRE ou sécurité. Pour un portfolio professionnel, joindre une topologie lisible, un guide de déploiement, des scénarios de reprise reproductibles et des résultats mesurés permet de montrer non seulement que l’application fonctionne, mais aussi que ses choix et ses limites sont compris.
+
+## Encadrement et remerciements
+
+Nous remercions le professeur **Othmane Friha** pour l’énoncé et les objectifs d’architecture distribuée. Selon la biographie communiquée pour le cours, il a obtenu ses diplômes en informatique (B.Sc. en 2016, M.Sc. en 2018 et Ph.D. en 2024) à l’Université Badji-Mokhtar d’Annaba. Ses travaux portent notamment sur la cybersécurité, la sécurité de l’IA et des réseaux, l’IoT et la cryptographie appliquée; la biographie signale aussi sa deuxième sélection consécutive dans la liste Stanford/Elsevier des 2 % de scientifiques (édition 2026, impact annuel). Nous remercions **Madame Lyna Ouriachi**, chargée de TP, pour l’accompagnement pratique. Le rappel que les réussites reposent sur le travail collectif correspond à l’organisation de ce projet en quatre couches complémentaires.
 
 ## Documentation et preuves
 
