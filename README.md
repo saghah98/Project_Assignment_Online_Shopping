@@ -216,6 +216,16 @@ Le script `scripts/check-consistency.js` signale notamment les stocks négatifs,
 
 Le rapport contient des captures de la réplication, de la répartition des requêtes et de la panne d’une instance applicative. Elles illustrent les résultats observés dans l’environnement de démonstration; elles ne constituent pas des mesures de performance.
 
+## Captures de l’application
+
+Ces captures présentent les principaux parcours de l’interface, exécutée localement depuis la branche `main` : consultation du catalogue, vérification du panier et suivi des commandes et du stock.
+
+Les photos du catalogue sont servies localement depuis [`product-images/`](product-images/); leurs sources et licences sont recensées dans [`SOURCES.md`](product-images/SOURCES.md).
+
+| Catalogue | Panier | Commandes et stock |
+| --- | --- | --- |
+| <img src="docs/screenshots/catalogue.png" alt="Catalogue PANTA STORE avec les produits, leur stock et les prix en dinars algériens" width="280"> | <img src="docs/screenshots/panier.png" alt="Panier PANTA STORE avec les quantités et le total estimé" width="280"> | <img src="docs/screenshots/commandes-stock.png" alt="Historique des commandes et état du stock dans PANTA STORE" width="280"> |
+
 ## Résultats et objectifs atteints
 
 Les captures suivantes, extraites du [rapport PDF](docs/report/rapport-projet-boutique-distribuee.pdf), illustrent les objectifs de distribution et de tolérance aux pannes démontrés dans l’environnement Proxmox. Il s’agit de preuves historiques du rapport, pas d’une nouvelle exécution locale.
@@ -243,18 +253,6 @@ Les captures suivantes, extraites du [rapport PDF](docs/report/rapport-projet-bo
 Pour les légendes détaillées et les limites des preuves, consultez [l’index des captures](docs/evidence/README.md). Le rapport ne fournit pas de mesures de latence ni de test de concurrence reproductible.
 
 L’énoncé demande également un arrêt du primaire PostgreSQL, une bascule, puis des vérifications de lecture/écriture et de durabilité. Les captures affichées ici montrent la réplication en streaming, mais ne documentent pas ce scénario de panne du primaire; il reste à produire une preuve de test avant de conclure à une haute disponibilité complète de la base.
-
-## Captures de l’application
-
-Ces captures présentent les principaux parcours de l’interface, exécutée localement depuis la branche `main` : consultation du catalogue, vérification du panier et suivi des commandes et du stock.
-
-Les photos du catalogue sont servies localement depuis [`product-images/`](product-images/); leurs sources et licences sont recensées dans [`SOURCES.md`](product-images/SOURCES.md).
-
-| Écran | Capture |
-| --- | --- |
-| Catalogue et prix en DA | ![Catalogue PANTA STORE avec les produits, leur stock et les prix en dinars algériens](docs/screenshots/catalogue.png) |
-| Panier et récapitulatif | ![Panier PANTA STORE avec les quantités et le total estimé](docs/screenshots/panier.png) |
-| Historique des commandes et audit du stock | ![Historique des commandes et état du stock dans PANTA STORE](docs/screenshots/commandes-stock.png) |
 
 ## Compétences et perspectives professionnelles
 
