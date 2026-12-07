@@ -2,7 +2,37 @@
 -- psql -d shop -f sql/seed_products.sql
 -- Les images sont servies depuis le dossier product-images à la racine du dépôt.
 
+SET client_encoding TO 'UTF8';
+
 BEGIN;
+
+UPDATE categories
+SET name = CASE name
+    WHEN 'Beaut??' THEN U&'Beaut\00E9'
+    WHEN 'V??tement' THEN U&'V\00EAtement'
+END
+WHERE name IN ('Beaut??', 'V??tement');
+
+UPDATE subcategories
+SET name = U&'P\00E9riph\00E9riques'
+WHERE name = 'P??riph??riques'
+  AND category_id = (SELECT id FROM categories WHERE name = 'Informatique');
+
+UPDATE products
+SET name = CASE name
+    WHEN 'Clavier m??canique AZERTY' THEN U&'Clavier m\00E9canique AZERTY'
+    WHEN 'Rouge ?? l??vres satin??' THEN U&'Rouge \00E0 l\00E8vres satin\00E9'
+    WHEN 'S??rum vitamine C' THEN U&'S\00E9rum vitamine C'
+    WHEN 'Cr??me hydratante' THEN U&'Cr\00E8me hydratante'
+    WHEN 'Veste l??g??re' THEN U&'Veste l\00E9g\00E8re'
+END
+WHERE name IN (
+    'Clavier m??canique AZERTY',
+    'Rouge ?? l??vres satin??',
+    'S??rum vitamine C',
+    'Cr??me hydratante',
+    'Veste l??g??re'
+);
 
 INSERT INTO categories (name)
 VALUES ('Beauté'), ('Vêtement'), ('Informatique')
