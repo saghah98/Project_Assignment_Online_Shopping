@@ -2,7 +2,7 @@
 
 Application de vente en ligne conçue comme un projet de systèmes distribués. Le dépôt réunit une interface web, une API REST Node.js/Express et un modèle PostgreSQL prévu pour fonctionner avec réplication et plusieurs instances applicatives.
 
-> **Documentation et preuves :** le [rapport complet](docs/report/rapport-projet-boutique-distribuee.pdf) est conservé dans `docs/report/`. Le [diagramme du processus](docs/figures/processus-application.png) et une sélection de [captures terminal du rapport](docs/evidence/README.md) sont également disponibles.
+> **Documentation et preuves :** consultez le [rapport complet](docs/report/rapport-projet-boutique-distribuee.pdf), le [schéma d’architecture](docs/figures/architecture-distribuee.svg), le [diagramme du processus](docs/figures/processus-application.png) et les [captures des résultats](#résultats-et-objectifs-atteints).
 
 ## Sommaire
 
@@ -15,6 +15,7 @@ Application de vente en ligne conçue comme un projet de systèmes distribués. 
 - [API](#api)
 - [Base de données et réplication](#base-de-données-et-réplication)
 - [Vérifications](#vérifications)
+- [Résultats et objectifs atteints](#résultats-et-objectifs-atteints)
 - [Documentation et preuves](#documentation-et-preuves)
 - [Structure du dépôt](#structure-du-dépôt)
 - [Sécurité et limites connues](#sécurité-et-limites-connues)
@@ -25,11 +26,11 @@ PANTA STORE propose un catalogue de produits, l’authentification des clients, 
 
 ## Architecture
 
-Le parcours d’une requête illustré ci-dessous couvre l’authentification, la consultation du catalogue, l’ajout au panier et la création transactionnelle d’une commande.
+Le schéma ci-dessous décrit les composants et les échanges entre l’interface web, l’équilibrage de charge, les instances applicatives et la base répliquée.
 
-![Diagramme du processus de l’application](docs/figures/processus-application.png)
+![Architecture distribuée de PANTA STORE : Nginx, HAProxy, deux instances Node.js et PostgreSQL primaire/réplica](docs/figures/architecture-distribuee.svg)
 
-En déploiement distribué, le navigateur accède à un répartiteur de charge, qui transmet les requêtes à une instance applicative disponible. Les serveurs applicatifs communiquent avec PostgreSQL; le primaire reçoit les écritures et peut répliquer ses données vers un serveur secondaire.
+Le navigateur charge l’interface via Nginx. Les requêtes API sont transmises à HAProxy, qui les répartit entre `s1` et `s2`. Les instances communiquent avec le primaire PostgreSQL, dont les données sont répliquées vers le secondaire. Le proxy `/api` de Nginx est commenté dans la configuration fournie et doit être adapté à l’adresse de HAProxy (ou à celle retenue) avant le déploiement.
 
 | Couche | Composants | Responsabilité |
 | --- | --- | --- |
@@ -180,12 +181,39 @@ npm run check
 
 Le script `scripts/check-consistency.js` signale notamment les stocks négatifs, les totaux de commandes incohérents, les commandes sans ligne et les doublons de clés d’idempotence.
 
-Le rapport contient également des captures de la réplication, de la répartition des requêtes et de la panne d’une instance applicative. Le tableau récapitulatif des mesures de performance du rapport reste à compléter; les captures ne fournissent pas de mesures de durée ni de test de concurrence reproductible. Voir [l’index des preuves](docs/evidence/README.md).
+Le rapport contient des captures de la réplication, de la répartition des requêtes et de la panne d’une instance applicative. Elles illustrent les résultats observés dans l’environnement de démonstration; elles ne constituent pas des mesures de performance.
+
+## Résultats et objectifs atteints
+
+Les captures suivantes, extraites du [rapport PDF](docs/report/rapport-projet-boutique-distribuee.pdf), illustrent les objectifs de distribution et de tolérance aux pannes démontrés dans l’environnement Proxmox. Il s’agit de preuves historiques du rapport, pas d’une nouvelle exécution locale.
+
+### Réplication des données
+
+**Objectif démontré :** le nœud secondaire est en récupération et le primaire signale une connexion de réplication en état `streaming`.
+
+![Résultat PostgreSQL : réplica en récupération et connexion de réplication streaming](docs/evidence/terminal/replication-streaming.pdf-page-13.png)
+
+### Répartition de charge
+
+**Objectif démontré :** les requêtes de santé reçoivent des réponses `200 OK` et sont réparties entre les instances applicatives `s1` et `s2`.
+
+![Résultat de répartition de charge entre s1 et s2](docs/evidence/terminal/load-balancing.pdf-page-17.png)
+
+### Continuité de service
+
+**Objectif démontré :** l’instance restante continue de répondre lorsque l’autre instance applicative est arrêtée; les captures montrent également le retrait puis le retour de `s1`.
+
+![Résultat après l’arrêt de l’instance s2 : s1 continue de répondre](docs/evidence/terminal/app-failure-s2.pdf-page-18.png)
+
+![Résultat du retrait et du retour de l’instance s1](docs/evidence/terminal/app-failure-recovery-s1.pdf-page-17.png)
+
+Pour les légendes détaillées et les limites des preuves, consultez [l’index des captures](docs/evidence/README.md). Le rapport ne fournit pas de mesures de latence ni de test de concurrence reproductible.
 
 ## Documentation et preuves
 
 - [Rapport du projet (PDF)](docs/report/rapport-projet-boutique-distribuee.pdf) — rapport complet et annexes.
-- [Diagramme du processus applicatif](docs/figures/processus-application.png).
+- [Schéma d’architecture distribuée](docs/figures/architecture-distribuee.svg).
+- [Diagramme du processus applicatif](docs/figures/processus-application.png) — parcours fonctionnel, distinct de l’architecture.
 - [Captures terminal sélectionnées et légendées](docs/evidence/README.md).
 - [Guide de réplication PostgreSQL](replication_setup.md).
 - [Guide du schéma et de la migration](README_DB.md).
@@ -196,7 +224,7 @@ Le rapport contient également des captures de la réplication, de la répartiti
 .
 ├── docs/
 │   ├── evidence/terminal/   # Captures de tests extraites du rapport
-│   ├── figures/             # Diagrammes du processus
+│   ├── figures/             # Schémas d’architecture et de processus
 │   └── report/              # Rapport PDF du projet
 ├── frontend/
 │   ├── public/              # Interface statique

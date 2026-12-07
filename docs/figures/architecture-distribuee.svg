@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="900" viewBox="0 0 1500 900" role="img" aria-labelledby="title description">
+  <title id="title">Architecture distribuée de PANTA STORE</title>
+  <desc id="description">Le navigateur charge l’interface via Nginx. Les requêtes API passent par HAProxy vers deux instances Node.js. Les instances utilisent PostgreSQL primaire, répliqué vers un serveur secondaire.</desc>
+  <defs>
+    <linearGradient id="header" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" stop-color="#034078"/>
+      <stop offset="1" stop-color="#022542"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="5" stdDeviation="8" flood-color="#0B1F36" flood-opacity=".09"/>
+    </filter>
+    <marker id="arrow-blue" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#034078"/>
+    </marker>
+    <marker id="arrow-orange" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#F48C06"/>
+    </marker>
+    <style>
+      text { font-family: "Segoe UI", Arial, sans-serif; fill: #0B1F36; }
+      .eyebrow { font-size: 15px; font-weight: 700; letter-spacing: 2px; fill: #F48C06; }
+      .title { font-size: 34px; font-weight: 750; fill: #FFFFFF; }
+      .subtitle { font-size: 16px; fill: #DCEAF7; }
+      .group { fill: #EDF2F7; stroke: #C8D6E4; stroke-width: 2; stroke-dasharray: 8 7; }
+      .group-label { font-size: 13px; font-weight: 700; letter-spacing: 1.2px; fill: #44546A; }
+      .card { fill: #FFFFFF; stroke: #DCE4ED; stroke-width: 1.5; }
+      .card-title { font-size: 19px; font-weight: 700; }
+      .card-copy { font-size: 14px; fill: #44546A; }
+      .card-meta { font-size: 12px; font-weight: 700; fill: #034078; }
+      .traffic { fill: none; stroke: #034078; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+      .replication { fill: none; stroke: #F48C06; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+      .edge-label { font-size: 13px; font-weight: 650; fill: #44546A; }
+      .note { font-size: 14px; fill: #44546A; }
+    </style>
+  </defs>
+
+  <rect width="1500" height="900" fill="#F6F8FB"/>
+  <path d="M0 0h1500v128H0z" fill="url(#header)"/>
+  <text x="60" y="39" class="eyebrow">PANTA STORE · SYSTÈME DISTRIBUÉ</text>
+  <text x="60" y="82" class="title">Architecture applicative et infrastructure</text>
+  <text x="60" y="109" class="subtitle">Du navigateur aux instances applicatives, puis aux données répliquées</text>
+
+  <rect x="735" y="165" width="345" height="465" rx="22" class="group"/>
+  <text x="760" y="196" class="group-label">SERVEURS APPLICATIFS · LXC</text>
+  <rect x="1110" y="165" width="340" height="465" rx="22" class="group"/>
+  <text x="1135" y="196" class="group-label">BASE DE DONNÉES · LXC</text>
+
+  <path d="M290 405 C330 405 340 260 385 260" class="traffic" marker-end="url(#arrow-blue)"/>
+  <path d="M535 325 V500" class="traffic" marker-end="url(#arrow-blue)"/>
+  <path d="M685 565 H725 V337 H770" class="traffic" marker-end="url(#arrow-blue)"/>
+  <path d="M725 500 H770" class="traffic" marker-end="url(#arrow-blue)"/>
+  <path d="M1045 337 H1140" class="traffic" marker-end="url(#arrow-blue)"/>
+  <path d="M1045 500 H1090 V355 H1140" class="traffic" marker-end="url(#arrow-blue)"/>
+  <path d="M1278 385 V460" class="replication" marker-end="url(#arrow-orange)"/>
+
+  <text x="305" y="338" class="edge-label">HTTPS</text>
+  <text x="550" y="416" class="edge-label">proxy /api</text>
+  <text x="688" y="652" class="edge-label">répartition et vérifications /health</text>
+  <text x="1295" y="430" class="edge-label">streaming</text>
+  <text x="1295" y="448" class="edge-label">asynchrone</text>
+
+  <g filter="url(#shadow)">
+    <rect x="60" y="355" width="230" height="155" rx="18" class="card"/>
+    <circle cx="92" cy="391" r="13" fill="#E8F0F8"/>
+    <path d="M85 391h14M92 384v14" stroke="#034078" stroke-width="2.5" stroke-linecap="round"/>
+    <text x="116" y="397" class="card-meta">ACCÈS CLIENT</text>
+    <text x="82" y="440" class="card-title">Navigateur</text>
+    <text x="82" y="468" class="card-copy">Interface et appels API</text>
+    <text x="82" y="489" class="card-copy">du parcours d’achat</text>
+  </g>
+
+  <g filter="url(#shadow)">
+    <rect x="385" y="180" width="300" height="145" rx="18" class="card"/>
+    <rect x="407" y="202" width="30" height="24" rx="5" fill="#FFF3E0"/>
+    <path d="M412 209h20M412 215h20M412 221h13" stroke="#B45F00" stroke-width="2" stroke-linecap="round"/>
+    <text x="449" y="220" class="card-meta">FRONTEND</text>
+    <text x="407" y="260" class="card-title">Nginx</text>
+    <text x="407" y="286" class="card-copy">HTML · CSS · JavaScript · images</text>
+    <text x="407" y="307" class="card-copy">Proxy /api à configurer au déploiement</text>
+  </g>
+
+  <g filter="url(#shadow)">
+    <rect x="385" y="500" width="300" height="145" rx="18" class="card"/>
+    <circle cx="422" cy="525" r="14" fill="#E8F0F8"/>
+    <path d="M415 525h14M422 518v14" stroke="#034078" stroke-width="2.5" stroke-linecap="round"/>
+    <text x="449" y="531" class="card-meta">HÔTE PROXMOX</text>
+    <text x="407" y="571" class="card-title">HAProxy</text>
+    <text x="407" y="597" class="card-copy">Répartit les requêtes API</text>
+    <text x="407" y="619" class="card-copy">et contrôle la santé des instances</text>
+  </g>
+
+  <g filter="url(#shadow)">
+    <rect x="770" y="280" width="275" height="115" rx="16" class="card"/>
+    <rect x="792" y="302" width="28" height="28" rx="7" fill="#E8F0F8"/>
+    <path d="M798 310h16v12h-16zM801 307h10" fill="none" stroke="#034078" stroke-width="2"/>
+    <text x="833" y="315" class="card-meta">CT102</text>
+    <text x="792" y="356" class="card-title">Instance s1</text>
+    <text x="792" y="378" class="card-copy">Node.js · Express · API REST</text>
+  </g>
+
+  <g filter="url(#shadow)">
+    <rect x="770" y="445" width="275" height="115" rx="16" class="card"/>
+    <rect x="792" y="467" width="28" height="28" rx="7" fill="#E8F0F8"/>
+    <path d="M798 475h16v12h-16zM801 472h10" fill="none" stroke="#034078" stroke-width="2"/>
+    <text x="833" y="480" class="card-meta">CT103</text>
+    <text x="792" y="521" class="card-title">Instance s2</text>
+    <text x="792" y="543" class="card-copy">Node.js · Express · API REST</text>
+  </g>
+
+  <g filter="url(#shadow)">
+    <rect x="1140" y="275" width="275" height="110" rx="16" class="card"/>
+    <ellipse cx="1177" cy="302" rx="15" ry="7" fill="#E8F0F8" stroke="#034078" stroke-width="2"/>
+    <path d="M1162 302v22c0 4 7 7 15 7s15-3 15-7v-22M1162 313c0 4 7 7 15 7s15-3 15-7" fill="none" stroke="#034078" stroke-width="2"/>
+    <text x="1210" y="305" class="card-meta">CT100 · ÉCRITURES</text>
+    <text x="1162" y="350" class="card-title">PostgreSQL primaire</text>
+    <text x="1162" y="373" class="card-copy">Source de vérité des données</text>
+  </g>
+
+  <g filter="url(#shadow)">
+    <rect x="1140" y="460" width="275" height="110" rx="16" class="card"/>
+    <ellipse cx="1177" cy="487" rx="15" ry="7" fill="#FFF3E0" stroke="#B45F00" stroke-width="2"/>
+    <path d="M1162 487v22c0 4 7 7 15 7s15-3 15-7v-22M1162 498c0 4 7 7 15 7s15-3 15-7" fill="none" stroke="#B45F00" stroke-width="2"/>
+    <text x="1210" y="490" class="card-meta">CT101 · RÉPLICA</text>
+    <text x="1162" y="535" class="card-title">PostgreSQL secondaire</text>
+    <text x="1162" y="558" class="card-copy">Copie asynchrone du primaire</text>
+  </g>
+
+  <rect x="60" y="735" width="1380" height="100" rx="18" fill="#FFFFFF" stroke="#DCE4ED"/>
+  <path d="M92 777h62" class="traffic" marker-end="url(#arrow-blue)"/>
+  <text x="172" y="782" class="note">Flux HTTP et API</text>
+  <path d="M385 777h62" class="replication" marker-end="url(#arrow-orange)"/>
+  <text x="465" y="782" class="note">Réplication PostgreSQL</text>
+  <text x="760" y="774" class="note">Le proxy Nginx /api est commenté par défaut dans la configuration fournie.</text>
+  <text x="760" y="800" class="note">Configurez-le vers HAProxy (ou l’adresse retenue) avant le déploiement.</text>
+</svg>

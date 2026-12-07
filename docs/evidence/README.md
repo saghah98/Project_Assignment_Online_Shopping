@@ -2,6 +2,8 @@
 
 Les images ci-dessous sont extraites de l’annexe de tests du [rapport PDF](../report/rapport-projet-boutique-distribuee.pdf). Elles documentent l’environnement de démonstration Proxmox décrit dans le rapport; elles ne correspondent pas à une nouvelle exécution locale.
 
+Une sélection de ces preuves est également présentée dans la section [Résultats et objectifs atteints du README](../../README.md#résultats-et-objectifs-atteints).
+
 Les captures ont été sélectionnées pour montrer les résultats utiles sans reproduire les lignes de commande contenant les identifiants de démonstration. Les numéros indiqués sont ceux des pages du fichier PDF.
 
 ## Réplication PostgreSQL
