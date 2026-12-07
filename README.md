@@ -33,9 +33,9 @@ PANTA STORE propose un catalogue de produits, l’authentification des clients, 
 
 Le schéma ci-dessous décrit les composants et les échanges entre l’interface web, l’équilibrage de charge, les instances applicatives et la base répliquée.
 
-![Architecture distribuée de PANTA STORE : Nginx, HAProxy, deux instances Node.js et PostgreSQL primaire/réplica](docs/figures/architecture-distribuee.svg)
+![Architecture distribuée de PANTA STORE : interface Nginx, HAProxy avec équilibrage et contrôles de santé, deux instances Node.js stateless et PostgreSQL primaire avec réplica asynchrone](docs/figures/architecture-distribuee.svg)
 
-Le navigateur charge l’interface via Nginx. Les requêtes API sont transmises à HAProxy, qui les répartit entre `s1` et `s2`. Les instances communiquent avec le primaire PostgreSQL, dont les données sont répliquées vers le secondaire. Le proxy `/api` de Nginx est commenté dans la configuration fournie et doit être adapté à l’adresse de HAProxy (ou à celle retenue) avant le déploiement.
+Le navigateur récupère l’interface et les images statiques via Nginx. Les appels `/api` doivent être transmis à HAProxy par le proxy inverse Nginx, commenté par défaut dans la configuration fournie. HAProxy répartit ensuite le trafic en round-robin entre les instances Node.js/Express `s1` et `s2` et vérifie leur santé avec `/health`. Les deux instances stateless lisent et écrivent sur le primaire PostgreSQL; le secondaire reçoit une réplication asynchrone. La promotion du réplica est manuelle : le schéma ne prétend pas à un failover automatique de la base.
 
 | Couche | Composants | Responsabilité |
 | --- | --- | --- |

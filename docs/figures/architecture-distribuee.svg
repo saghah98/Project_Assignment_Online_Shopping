@@ -1,134 +1,174 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="900" viewBox="0 0 1500 900" role="img" aria-labelledby="title description">
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" role="img" aria-labelledby="title description">
   <title id="title">Architecture distribuée de PANTA STORE</title>
-  <desc id="description">Le navigateur charge l’interface via Nginx. Les requêtes API passent par HAProxy vers deux instances Node.js. Les instances utilisent PostgreSQL primaire, répliqué vers un serveur secondaire.</desc>
+  <desc id="description">Le navigateur charge les fichiers statiques de Nginx. Le proxy Nginx transmet les appels API à HAProxy, qui répartit les requêtes vers deux instances Node.js et vérifie leur santé. Les instances utilisent PostgreSQL primaire, répliqué de façon asynchrone vers un serveur secondaire dont la promotion est manuelle.</desc>
   <defs>
     <linearGradient id="header" x1="0" x2="1" y1="0" y2="1">
       <stop offset="0" stop-color="#034078"/>
       <stop offset="1" stop-color="#022542"/>
     </linearGradient>
     <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
-      <feDropShadow dx="0" dy="5" stdDeviation="8" flood-color="#0B1F36" flood-opacity=".09"/>
+      <feDropShadow dx="0" dy="4" stdDeviation="7" flood-color="#0B1F36" flood-opacity=".08"/>
     </filter>
     <marker id="arrow-blue" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
-      <path d="M0,0 L10,5 L0,10 Z" fill="#034078"/>
+      <path d="M0 0L10 5 0 10Z" fill="#034078"/>
+    </marker>
+    <marker id="arrow-amber" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0 0L10 5 0 10Z" fill="#B45F00"/>
     </marker>
     <marker id="arrow-orange" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
-      <path d="M0,0 L10,5 L0,10 Z" fill="#F48C06"/>
+      <path d="M0 0L10 5 0 10Z" fill="#F48C06"/>
     </marker>
     <style>
       text { font-family: "Segoe UI", Arial, sans-serif; fill: #0B1F36; }
       .eyebrow { font-size: 15px; font-weight: 700; letter-spacing: 2px; fill: #F48C06; }
       .title { font-size: 34px; font-weight: 750; fill: #FFFFFF; }
       .subtitle { font-size: 16px; fill: #DCEAF7; }
-      .group { fill: #EDF2F7; stroke: #C8D6E4; stroke-width: 2; stroke-dasharray: 8 7; }
-      .group-label { font-size: 13px; font-weight: 700; letter-spacing: 1.2px; fill: #44546A; }
+      .boundary { fill: #FFFFFF; stroke: #B9CADB; stroke-width: 2; stroke-dasharray: 9 7; }
+      .panel { fill: #F6F8FB; stroke: #DCE4ED; stroke-width: 1.5; }
+      .panel-label { font-size: 13px; font-weight: 750; letter-spacing: 1px; fill: #44546A; }
       .card { fill: #FFFFFF; stroke: #DCE4ED; stroke-width: 1.5; }
-      .card-title { font-size: 19px; font-weight: 700; }
-      .card-copy { font-size: 14px; fill: #44546A; }
-      .card-meta { font-size: 12px; font-weight: 700; fill: #034078; }
-      .traffic { fill: none; stroke: #034078; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
-      .replication { fill: none; stroke: #F48C06; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
-      .edge-label { font-size: 13px; font-weight: 650; fill: #44546A; }
-      .note { font-size: 14px; fill: #44546A; }
+      .meta { font-size: 12px; font-weight: 750; letter-spacing: .5px; fill: #034078; }
+      .card-title { font-size: 20px; font-weight: 750; }
+      .copy { font-size: 14px; fill: #44546A; }
+      .small { font-size: 12px; fill: #44546A; }
+      .edge-label { font-size: 12px; font-weight: 700; fill: #44546A; }
+      .flow { fill: none; stroke: #034078; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+      .pending { fill: none; stroke: #B45F00; stroke-width: 3.5; stroke-dasharray: 9 7; stroke-linecap: round; }
+      .replication { fill: none; stroke: #F48C06; stroke-width: 4; stroke-linecap: round; }
+      .note-title { font-size: 14px; font-weight: 750; letter-spacing: .4px; fill: #034078; }
+      .note-copy { font-size: 13px; fill: #44546A; }
     </style>
   </defs>
 
-  <rect width="1500" height="900" fill="#F6F8FB"/>
-  <path d="M0 0h1500v128H0z" fill="url(#header)"/>
-  <text x="60" y="39" class="eyebrow">PANTA STORE · SYSTÈME DISTRIBUÉ</text>
-  <text x="60" y="82" class="title">Architecture applicative et infrastructure</text>
-  <text x="60" y="109" class="subtitle">Du navigateur aux instances applicatives, puis aux données répliquées</text>
+  <rect width="1600" height="1000" fill="#F6F8FB"/>
+  <path d="M0 0H1600V145H0Z" fill="url(#header)"/>
+  <text x="55" y="42" class="eyebrow">PANTA STORE · SYSTÈME DISTRIBUÉ</text>
+  <text x="55" y="88" class="title">Architecture applicative et infrastructure</text>
+  <text x="55" y="119" class="subtitle">Parcours HTTP · équilibrage de charge · persistance et réplication</text>
 
-  <rect x="735" y="165" width="345" height="465" rx="22" class="group"/>
-  <text x="760" y="196" class="group-label">SERVEURS APPLICATIFS · LXC</text>
-  <rect x="1110" y="165" width="340" height="465" rx="22" class="group"/>
-  <text x="1135" y="196" class="group-label">BASE DE DONNÉES · LXC</text>
+  <rect x="300" y="180" width="1250" height="580" rx="24" class="boundary"/>
+  <text x="330" y="214" class="panel-label">DÉPLOIEMENT CIBLE · PROXMOX / LXC</text>
 
-  <path d="M290 405 C330 405 340 260 385 260" class="traffic" marker-end="url(#arrow-blue)"/>
-  <path d="M535 325 V500" class="traffic" marker-end="url(#arrow-blue)"/>
-  <path d="M685 565 H725 V337 H770" class="traffic" marker-end="url(#arrow-blue)"/>
-  <path d="M725 500 H770" class="traffic" marker-end="url(#arrow-blue)"/>
-  <path d="M1045 337 H1140" class="traffic" marker-end="url(#arrow-blue)"/>
-  <path d="M1045 500 H1090 V355 H1140" class="traffic" marker-end="url(#arrow-blue)"/>
-  <path d="M1278 385 V460" class="replication" marker-end="url(#arrow-orange)"/>
+  <rect x="320" y="245" width="265" height="475" rx="18" class="panel"/>
+  <rect x="610" y="245" width="290" height="475" rx="18" class="panel"/>
+  <rect x="920" y="245" width="290" height="475" rx="18" class="panel"/>
+  <rect x="1230" y="245" width="300" height="475" rx="18" class="panel"/>
+  <text x="340" y="278" class="panel-label">FRONTEND STATIQUE</text>
+  <text x="630" y="278" class="panel-label">HÔTE PROXMOX · LB</text>
+  <text x="940" y="278" class="panel-label">APPLICATION · LXC</text>
+  <text x="1250" y="278" class="panel-label">DONNÉES · LXC</text>
 
-  <text x="305" y="338" class="edge-label">HTTPS</text>
-  <text x="550" y="416" class="edge-label">proxy /api</text>
-  <text x="688" y="652" class="edge-label">répartition et vérifications /health</text>
-  <text x="1295" y="430" class="edge-label">streaming</text>
-  <text x="1295" y="448" class="edge-label">asynchrone</text>
+  <path d="M270 482H335" class="flow" marker-end="url(#arrow-blue)"/>
+  <path d="M570 482H630" class="pending" marker-end="url(#arrow-amber)"/>
+  <path d="M880 445H905V382H940" class="flow" marker-end="url(#arrow-blue)"/>
+  <path d="M880 535H905V572H940" class="flow" marker-end="url(#arrow-blue)"/>
+  <path d="M1190 382H1250" class="flow" marker-end="url(#arrow-blue)"/>
+  <path d="M1190 572H1220V425H1250" class="flow" marker-end="url(#arrow-blue)"/>
+  <path d="M1380 455V500" class="replication" marker-end="url(#arrow-orange)"/>
+
+  <text x="273" y="458" class="edge-label">HTTP</text>
+  <rect x="552" y="327" width="142" height="42" rx="10" fill="#FFF3E0" stroke="#F2C27B"/>
+  <text x="623" y="345" class="edge-label" text-anchor="middle">proxy /api</text>
+  <text x="623" y="361" class="small" text-anchor="middle">à activer</text>
+  <text x="1396" y="474" class="edge-label">streaming</text>
+  <text x="1250" y="299" class="small">Connexion SQL des deux instances</text>
 
   <g filter="url(#shadow)">
-    <rect x="60" y="355" width="230" height="155" rx="18" class="card"/>
-    <circle cx="92" cy="391" r="13" fill="#E8F0F8"/>
-    <path d="M85 391h14M92 384v14" stroke="#034078" stroke-width="2.5" stroke-linecap="round"/>
-    <text x="116" y="397" class="card-meta">ACCÈS CLIENT</text>
-    <text x="82" y="440" class="card-title">Navigateur</text>
-    <text x="82" y="468" class="card-copy">Interface et appels API</text>
-    <text x="82" y="489" class="card-copy">du parcours d’achat</text>
+    <rect x="50" y="397" width="220" height="170" rx="18" class="card"/>
+    <circle cx="79" cy="429" r="13" fill="#E8F0F8"/>
+    <path d="M72 429h14M79 422v14" stroke="#034078" stroke-width="2.5" stroke-linecap="round"/>
+    <text x="102" y="434" class="meta">CLIENT</text>
+    <text x="72" y="477" class="card-title">Navigateur</text>
+    <text x="72" y="507" class="copy">Catalogue · panier</text>
+    <text x="72" y="530" class="copy">Connexion · commandes</text>
+    <text x="72" y="553" class="small">Interface et appels API</text>
   </g>
 
   <g filter="url(#shadow)">
-    <rect x="385" y="180" width="300" height="145" rx="18" class="card"/>
-    <rect x="407" y="202" width="30" height="24" rx="5" fill="#FFF3E0"/>
-    <path d="M412 209h20M412 215h20M412 221h13" stroke="#B45F00" stroke-width="2" stroke-linecap="round"/>
-    <text x="449" y="220" class="card-meta">FRONTEND</text>
-    <text x="407" y="260" class="card-title">Nginx</text>
-    <text x="407" y="286" class="card-copy">HTML · CSS · JavaScript · images</text>
-    <text x="407" y="307" class="card-copy">Proxy /api à configurer au déploiement</text>
+    <rect x="335" y="385" width="235" height="195" rx="18" class="card"/>
+    <rect x="355" y="406" width="30" height="24" rx="5" fill="#FFF3E0"/>
+    <path d="M360 413h20M360 419h20M360 425h13" stroke="#B45F00" stroke-width="2" stroke-linecap="round"/>
+    <text x="397" y="424" class="meta">SERVEUR WEB</text>
+    <text x="355" y="465" class="card-title">Nginx</text>
+    <text x="355" y="491" class="copy">HTML · CSS · JavaScript</text>
+    <text x="355" y="514" class="copy">Images locales</text>
+    <text x="355" y="537" class="small">/product-images/</text>
+    <text x="355" y="561" class="small">Sert l’interface statique</text>
   </g>
 
   <g filter="url(#shadow)">
-    <rect x="385" y="500" width="300" height="145" rx="18" class="card"/>
-    <circle cx="422" cy="525" r="14" fill="#E8F0F8"/>
-    <path d="M415 525h14M422 518v14" stroke="#034078" stroke-width="2.5" stroke-linecap="round"/>
-    <text x="449" y="531" class="card-meta">HÔTE PROXMOX</text>
-    <text x="407" y="571" class="card-title">HAProxy</text>
-    <text x="407" y="597" class="card-copy">Répartit les requêtes API</text>
-    <text x="407" y="619" class="card-copy">et contrôle la santé des instances</text>
+    <rect x="630" y="385" width="250" height="195" rx="18" class="card"/>
+    <circle cx="659" cy="417" r="13" fill="#E8F0F8"/>
+    <path d="M652 417h14M659 410v14" stroke="#034078" stroke-width="2.5" stroke-linecap="round"/>
+    <text x="682" y="422" class="meta">LOAD BALANCER</text>
+    <text x="650" y="466" class="card-title">HAProxy</text>
+    <text x="650" y="493" class="copy">Équilibrage round-robin</text>
+    <rect x="650" y="509" width="190" height="25" rx="12" fill="#ECFDF5"/>
+    <circle cx="665" cy="521" r="4" fill="#059669"/>
+    <text x="677" y="525" class="small">Sonde GET /health</text>
+    <text x="650" y="555" class="small">Écarte les instances indisponibles</text>
   </g>
 
   <g filter="url(#shadow)">
-    <rect x="770" y="280" width="275" height="115" rx="16" class="card"/>
-    <rect x="792" y="302" width="28" height="28" rx="7" fill="#E8F0F8"/>
-    <path d="M798 310h16v12h-16zM801 307h10" fill="none" stroke="#034078" stroke-width="2"/>
-    <text x="833" y="315" class="card-meta">CT102</text>
-    <text x="792" y="356" class="card-title">Instance s1</text>
-    <text x="792" y="378" class="card-copy">Node.js · Express · API REST</text>
+    <rect x="940" y="310" width="250" height="145" rx="16" class="card"/>
+    <text x="960" y="339" class="meta">CT102 · LXC</text>
+    <text x="960" y="376" class="card-title">Instance s1</text>
+    <text x="960" y="402" class="copy">Node.js · Express · API REST</text>
+    <rect x="960" y="416" width="85" height="23" rx="11" fill="#E8F0F8"/>
+    <text x="1002" y="432" class="small" text-anchor="middle">STATELESS</text>
   </g>
 
   <g filter="url(#shadow)">
-    <rect x="770" y="445" width="275" height="115" rx="16" class="card"/>
-    <rect x="792" y="467" width="28" height="28" rx="7" fill="#E8F0F8"/>
-    <path d="M798 475h16v12h-16zM801 472h10" fill="none" stroke="#034078" stroke-width="2"/>
-    <text x="833" y="480" class="card-meta">CT103</text>
-    <text x="792" y="521" class="card-title">Instance s2</text>
-    <text x="792" y="543" class="card-copy">Node.js · Express · API REST</text>
+    <rect x="940" y="500" width="250" height="145" rx="16" class="card"/>
+    <text x="960" y="529" class="meta">CT103 · LXC</text>
+    <text x="960" y="566" class="card-title">Instance s2</text>
+    <text x="960" y="592" class="copy">Node.js · Express · API REST</text>
+    <rect x="960" y="606" width="85" height="23" rx="11" fill="#E8F0F8"/>
+    <text x="1002" y="622" class="small" text-anchor="middle">STATELESS</text>
   </g>
 
   <g filter="url(#shadow)">
-    <rect x="1140" y="275" width="275" height="110" rx="16" class="card"/>
-    <ellipse cx="1177" cy="302" rx="15" ry="7" fill="#E8F0F8" stroke="#034078" stroke-width="2"/>
-    <path d="M1162 302v22c0 4 7 7 15 7s15-3 15-7v-22M1162 313c0 4 7 7 15 7s15-3 15-7" fill="none" stroke="#034078" stroke-width="2"/>
-    <text x="1210" y="305" class="card-meta">CT100 · ÉCRITURES</text>
-    <text x="1162" y="350" class="card-title">PostgreSQL primaire</text>
-    <text x="1162" y="373" class="card-copy">Source de vérité des données</text>
+    <rect x="1250" y="310" width="260" height="145" rx="16" class="card"/>
+    <text x="1270" y="339" class="meta">CT100 · PRIMARY</text>
+    <text x="1270" y="376" class="card-title">PostgreSQL</text>
+    <text x="1270" y="402" class="copy">Source de vérité</text>
+    <rect x="1270" y="416" width="140" height="23" rx="11" fill="#E8F0F8"/>
+    <text x="1340" y="432" class="small" text-anchor="middle">LECTURES + ÉCRITURES</text>
   </g>
 
   <g filter="url(#shadow)">
-    <rect x="1140" y="460" width="275" height="110" rx="16" class="card"/>
-    <ellipse cx="1177" cy="487" rx="15" ry="7" fill="#FFF3E0" stroke="#B45F00" stroke-width="2"/>
-    <path d="M1162 487v22c0 4 7 7 15 7s15-3 15-7v-22M1162 498c0 4 7 7 15 7s15-3 15-7" fill="none" stroke="#B45F00" stroke-width="2"/>
-    <text x="1210" y="490" class="card-meta">CT101 · RÉPLICA</text>
-    <text x="1162" y="535" class="card-title">PostgreSQL secondaire</text>
-    <text x="1162" y="558" class="card-copy">Copie asynchrone du primaire</text>
+    <rect x="1250" y="500" width="260" height="145" rx="16" class="card"/>
+    <text x="1270" y="529" class="meta">CT101 · STANDBY</text>
+    <text x="1270" y="566" class="card-title">PostgreSQL</text>
+    <text x="1270" y="592" class="copy">Réplica asynchrone</text>
+    <rect x="1270" y="606" width="140" height="23" rx="11" fill="#FFF3E0"/>
+    <text x="1340" y="622" class="small" text-anchor="middle">PROMOTION MANUELLE</text>
   </g>
 
-  <rect x="60" y="735" width="1380" height="100" rx="18" fill="#FFFFFF" stroke="#DCE4ED"/>
-  <path d="M92 777h62" class="traffic" marker-end="url(#arrow-blue)"/>
-  <text x="172" y="782" class="note">Flux HTTP et API</text>
-  <path d="M385 777h62" class="replication" marker-end="url(#arrow-orange)"/>
-  <text x="465" y="782" class="note">Réplication PostgreSQL</text>
-  <text x="760" y="774" class="note">Le proxy Nginx /api est commenté par défaut dans la configuration fournie.</text>
-  <text x="760" y="800" class="note">Configurez-le vers HAProxy (ou l’adresse retenue) avant le déploiement.</text>
+  <g>
+    <rect x="50" y="795" width="480" height="160" rx="18" fill="#FFFFFF" stroke="#DCE4ED"/>
+    <rect x="50" y="795" width="480" height="5" rx="2.5" fill="#034078"/>
+    <text x="75" y="833" class="note-title">ÉQUILIBRAGE APPLICATIF</text>
+    <text x="75" y="863" class="note-copy">HAProxy distribue les appels API entre s1 et s2.</text>
+    <text x="75" y="887" class="note-copy">Les sondes /health retirent une instance défaillante.</text>
+    <text x="75" y="925" class="small">X-Served-By aide à vérifier quelle instance répond.</text>
+  </g>
+
+  <g>
+    <rect x="560" y="795" width="480" height="160" rx="18" fill="#FFFFFF" stroke="#DCE4ED"/>
+    <rect x="560" y="795" width="480" height="5" rx="2.5" fill="#F48C06"/>
+    <text x="585" y="833" class="note-title">COHÉRENCE ET RÉPLICATION</text>
+    <text x="585" y="863" class="note-copy">Les commandes et stocks sont écrits sur CT100.</text>
+    <text x="585" y="887" class="note-copy">CT101 reçoit une copie en streaming asynchrone.</text>
+    <text x="585" y="925" class="small">La promotion du réplica est une opération manuelle.</text>
+  </g>
+
+  <g>
+    <rect x="1070" y="795" width="480" height="160" rx="18" fill="#FFFFFF" stroke="#DCE4ED"/>
+    <rect x="1070" y="795" width="480" height="5" rx="2.5" fill="#8190A3"/>
+    <text x="1095" y="833" class="note-title">À CONFIGURER AVANT LE DÉPLOIEMENT</text>
+    <text x="1095" y="863" class="note-copy">Le proxy Nginx /api est commenté dans nginx.conf.</text>
+    <text x="1095" y="887" class="note-copy">Activez-le vers HAProxy et adaptez les adresses.</text>
+    <text x="1095" y="925" class="small">La topologie illustre la cible, pas un déploiement prêt à lancer.</text>
+  </g>
 </svg>
