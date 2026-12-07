@@ -248,6 +248,8 @@ L’énoncé demande également un arrêt du primaire PostgreSQL, une bascule, p
 
 Ces captures présentent les principaux parcours de l’interface, exécutée localement depuis la branche `main` : consultation du catalogue, vérification du panier et suivi des commandes et du stock.
 
+Les photos du catalogue sont servies localement depuis [`product-images/`](product-images/); leurs sources et licences sont recensées dans [`SOURCES.md`](product-images/SOURCES.md).
+
 | Écran | Capture |
 | --- | --- |
 | Catalogue et prix en DA | ![Catalogue PANTA STORE avec les produits, leur stock et les prix en dinars algériens](docs/screenshots/catalogue.png) |
@@ -297,7 +299,8 @@ Nous remercions le **Pr Othmane Friha** pour la conception de l’énoncé et l�
 ├── scripts/                 # Vérification de cohérence et tests
 ├── sql/                     # Schéma, catalogue et seed complémentaire
 │   ├── schema.sql
-│   └── seed_products.sql
+│   ├── seed_products.sql
+│   └── backfill_product_images.sql
 ├── src/
 │   ├── routes/              # Routes REST
 │   └── server.js            # Point d’entrée Express

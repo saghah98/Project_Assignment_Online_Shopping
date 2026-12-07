@@ -95,7 +95,8 @@ FROM (
        ('T-shirt coton bio', '/product-images/t-shirt-coton-bio.webp'),
        ('Crème hydratante', '/product-images/cream-hydratante.webp'),
        ('Sérum vitamine C', '/product-images/serum-vitamine-c.webp'),
-       ('Rouge à lèvres satiné', '/product-images/rouge-a-levres.webp')
+       ('Rouge à lèvres satiné', '/product-images/rouge-a-levres.webp'),
+       ('Dernier article', '/product-images/pexels-marcelochagas-7091930.jpg')
 ) AS seed(name, image_url)
 WHERE p.name = seed.name;
 
